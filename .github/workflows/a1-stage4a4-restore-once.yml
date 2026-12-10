@@ -1,0 +1,110 @@
+name: A1 Stage 4A.4 one-time cross-runner restoration
+on:
+  push:
+    branches: [chatgpt/a1-stage4a4-restore-once-20261210]
+    paths: [.github/workflows/a1-stage4a4-restore-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: a1-stage4a4-restore-once
+  cancel-in-progress: false
+jobs:
+  pack:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      checkpoint_sha: ${{ steps.make.outputs.checkpoint_sha }}
+      geo_ok: ${{ steps.geo.outputs.geo_ok }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c3ab1c97e57bcf53342af1bf4121780dbd7bc6be
+          persist-credentials: false
+      - name: Verify pinned source and offline regressions
+        run: |
+          test "$(git rev-parse HEAD)" = "c3ab1c97e57bcf53342af1bf4121780dbd7bc6be"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+      - name: Create synthetic checkpoint (no real news)
+        id: make
+        env:
+          PYTHONPATH: tests:.
+        run: |
+          python3 - <<'PY'
+          import os, json
+          from pathlib import Path
+          import fg_fixtures as fx
+          from fgnews.store import Store
+          from fgnews.checkpoint import pack
+          a='20261210120000'; b='20261210121500'
+          temp=Path(os.environ['RUNNER_TEMP'])
+          s=Store(temp/'synthetic-state');s.set_epoch(a)
+          fx.make_verified(s,a,[fx.gkg_row(1,'https://example.com/synthetic', [fx.loc(2,'Illinois','US','USIL')], title='Peoria city council approves new budget today',seen=a)])
+          s.record_attempt(b,'failed',at='2026-12-10T13:00:00+00:00')
+          report=pack(s.root,temp/'synthetic-checkpoint.zip')
+          print(json.dumps(report,sort_keys=True))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('checkpoint_sha='+report['sha256']+'\n')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-collector-checkpoint
+          path: ${{ runner.temp }}/synthetic-checkpoint.zip
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Obtain exact previously audited licensed GeoNames bytes
+        id: geo
+        continue-on-error: true
+        run: |
+          timeout --kill-after=5s 195s python3 -m fgnews.geo_snapshot "$RUNNER_TEMP/geonames" --download
+          echo 'geo_ok=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.geo.outputs.geo_ok == 'true'
+        with:
+          name: geonames-20261210-ccby4
+          path: ${{ runner.temp }}/geonames/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+  restore:
+    needs: pack
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c3ab1c97e57bcf53342af1bf4121780dbd7bc6be
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: synthetic-collector-checkpoint
+          path: ${{ runner.temp }}/restoration
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.pack.outputs.geo_ok == 'true'
+        with:
+          name: geonames-20261210-ccby4
+          path: ${{ runner.temp }}/geonames
+      - name: Verify and restore on separate runner
+        env:
+          CHECKPOINT_SHA: ${{ needs.pack.outputs.checkpoint_sha }}
+          GEO_OK: ${{ needs.pack.outputs.geo_ok }}
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- env CHECKPOINT_SHA="$CHECKPOINT_SHA" GEO_OK="$GEO_OK" RUNNER_TEMP="$RUNNER_TEMP" python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          from fgnews.checkpoint import restore
+          from fgnews.store import Store
+          from fgnews.pipeline import execute
+          t=Path(os.environ['RUNNER_TEMP']); a='20261210120000'; b='20261210121500'; c='20261210123000'
+          d=t/'restored-state'; report=restore(t/'restoration/synthetic-checkpoint.zip',os.environ['CHECKPOINT_SHA'],d)
+          assert report['statuses']=={'verified':1,'failed':1}
+          s=Store(d); assert s.verify_payload(a) is None; assert s.get(b)['status']=='failed'
+          geo=t/'geonames' if os.environ.get('GEO_OK')=='true' else None
+          r=execute(s,a,b,lambda _: {'status':'offline'},budget=0,geo_dir=geo)
+          assert r['status']=='research_only' and r['official'] is False and r['geo_external']==bool(geo)
+          assert execute(s,a,c,lambda _: {'status':'offline'},budget=0,geo_dir=geo)['status']=='incomplete'
+          print(json.dumps(dict(checkpoint_restored=True,verified=1,failed_preserved=1,geo_external=r['geo_external'],geo_sha256=r['geo_sha256'],queue_pairs=r['queue_pairs'],incomplete_window_blocked=True,official=False),sort_keys=True))
+          PY
