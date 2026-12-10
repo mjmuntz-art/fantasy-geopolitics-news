@@ -1,0 +1,31 @@
+name: A1 Stage 4A.3 one-time GeoNames snapshot audit
+on:
+  push:
+    branches:
+      - chatgpt/a1-stage4a3-once-20261210
+    paths:
+      - .github/workflows/a1-stage4a3-once-20261210.yml
+permissions:
+  contents: read
+concurrency:
+  group: a1-geonames-snapshot-audit
+  cancel-in-progress: false
+jobs:
+  once:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout approved and tested runtime
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 308470f98f5460a418725765c304d7d034df3412
+          persist-credentials: false
+      - name: Offline preflight and freeze
+        run: |
+          test "$(git rev-parse HEAD)" = "308470f98f5460a418725765c304d7d034df3412"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+      - name: One-time bounded GeoNames import
+        run: timeout --kill-after=5s 195s python3 -m fgnews.geonames_audit --authorize GEONAMES_SNAPSHOT_AUDIT
