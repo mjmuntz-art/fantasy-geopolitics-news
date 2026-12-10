@@ -37,6 +37,7 @@ def candidates(index, start, end):
 
 def inspect(record, entity, source, geo):
     """Local evidence diagnostics; even a positive signal is not verification."""
+    if not isinstance(source,dict):return dict(state='insufficient_evidence',reason='invalid_response')
     if source.get('status') != 'candidate_text_needs_review':
         return dict(state='insufficient_evidence',reason=source.get('status','unavailable'))
     body = source.get('body'); expected = source.get('sha256')
@@ -49,7 +50,11 @@ def inspect(record, entity, source, geo):
     observed=acquire.stamp(record['slot'])
     if checked<observed:return dict(state='insufficient_evidence',reason='retrieved_before_observation')
     pub=set();bad=False
-    for e in source.get('freshness',{}).get('evidence',[]):
+    fresh=source.get('freshness',{})
+    evidence=fresh.get('evidence',[]) if isinstance(fresh,dict) else None
+    if not isinstance(evidence,list) or len(evidence)>64:return dict(state='insufficient_evidence',reason='invalid_date_metadata')
+    for e in evidence:
+        if not isinstance(e,dict):bad=True;continue
         if e.get('kind')!='publication':continue
         try:pub.add(aware(e['value']))
         except (ValueError,TypeError,KeyError,AttributeError):bad=True

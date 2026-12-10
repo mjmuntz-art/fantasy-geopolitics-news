@@ -1,4 +1,4 @@
-"""Verified-input research pipeline; no live transport or official scoring."""
+"""Verified-input research pipeline; no automatic live transport or official scoring."""
 import hashlib
 import json
 from pathlib import Path
@@ -32,7 +32,8 @@ def execute(store, start, end, fetch, *, budget=100, host_cap=4, strategy='cover
             root=None, lock_factory=None, geo_dir=None):
     """Read verified collector prefix, persist research index, return unresolved ledger.
 
-    Caller supplies an offline evidence callback only. No HTTP adapter is provided.
+    Caller supplies a trusted evidence callback. Live retrieval is separately opt-in,
+    subject to individually approved source policies and bounded transport.
     Prefix replay is deliberately bounded; historical changes require a separate rebuild.
     """
     if strategy not in ('coverage','adaptive') or type(budget) is not int or not 0<=budget<=1000 or type(host_cap) is not int or not 1<=host_cap<=20:

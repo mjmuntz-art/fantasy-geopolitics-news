@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "58322be6e6f4581868491d13ed3905a479e5d978",
+  "base_commit": "1e4959dea6e1f8a9e7044101f0f22b006235fab1",
   "pipeline": "pipeline-research-v1",
   "files": {
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
@@ -26,7 +26,11 @@
     "fgnews/monitor.py": "26bd668f111b9cc9c41408b57f14b2d531204994",
     "fgnews/optimization_replay.py": "f82a2ec3da829aafcd2c0a8f134a41864495d977",
     "fgnews/optimization.py": "fb0788482809ba3b88dd77ce775fc7d247b5a85e",
-    "fgnews/pipeline.py": "ad95a6bc740fc024ac906c48452b39c87f1435bc",
+    "fgnews/pipeline.py": "f9c9574be7e2049322dfd6ab828522d02ac6f5d9",
+    "fgnews/publisher_extract.py": "e1467db1dadff5b2b4d25a584d7ba7a7cf66a9b2",
+    "fgnews/publisher_journal.py": "0c559b854ac9faae771b6dbe6a87194387e412b9",
+    "fgnews/publisher_transport.py": "67ba2f30429954987f1a6d9a6e9c244a88bac03a",
+    "fgnews/publisher.py": "a430bd1ad4b51ecb0b12f3f464563e42a84ecc20",
     "fgnews/recovery.py": "790a72ba3c60369a742e5c7ee3cffcd2dc7fe254",
     "fgnews/schema.py": "6a85b11b393265dd90f41abf12c654d0be14f7ca",
     "fgnews/screen.py": "fd1bbe76b6de9ff63ad2b11ed01d08550ef0c5c3",
@@ -36,7 +40,7 @@
     "fgnews/story_index.py": "de6d16d93165a30c24937d5bef15cd2a927eb4d5",
     "fgnews/story_replay.py": "2b7f20a313d0a73b3d53c6c8b4dea2479de2754b",
     "fgnews/verification_replay.py": "d29ba6d3cb3419bf1703f41e62f766fd5a62d240",
-    "fgnews/verification.py": "9461abddc1a71e65236da4ed4f78ed07ba7147fa",
+    "fgnews/verification.py": "313e4308af019b1e190142df55fbfb1e5c85cddc",
     "geonames_snapshot.json": "f83d6aed761af6744eced69dbeadc4e0ca978a05",
     "legacy/v0_5_2/acquire.py": "8c35f42c1c7628828f59677e069ff8b8f6286324",
     "legacy/v0_5_2/engine.py": "521957a6dd25c389450e8466a7538b9417a43e2b",
@@ -79,8 +83,8 @@
     }
   },
   "blockers": [
-    "pinned GeoNames bytes must be restored and validated; expanded runtime opt-in only",
+    "GeoNames preserved and opt-in runtime validated; no independent geography qualification",
     "no fitted statistical model or dependency/training freeze",
-    "no approved durable news backend, safe publisher retrieval, durable evidence ledger or operational qualification"
+    "publisher transport pilot and independent safety review pending; no approved durable private evidence backend or operational qualification"
   ]
 }
