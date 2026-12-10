@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "e60b453eb4b8ef648a21b6e0e2501c4766eea87f",
+  "base_commit": "62b889c7077b325f574e67465a44b269f8cdbd88",
   "pipeline": "pipeline-research-v1",
   "files": {
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
@@ -15,6 +15,7 @@
     "fgnews/collector.py": "914ab482cbbeaf475bd467691b45addc0c521f7d",
     "fgnews/derive.py": "aaecce3c9c49d6f9f2e53a5d5f7527a517befa1c",
     "fgnews/gazetteer.py": "84fad063dc71f9ee842508f47c256a17ab926a6e",
+    "fgnews/geonames_audit.py": "a91a3661319a6a5afc12053cfc289268f8e9423b",
     "fgnews/legacy_bridge.py": "587c5b22978a9825bd04b660eacbb322fe2cc18d",
     "fgnews/limits.py": "022042d65b378c2980ec87843c8f517532158538",
     "fgnews/monitor.py": "26bd668f111b9cc9c41408b57f14b2d531204994",
@@ -72,8 +73,8 @@
     }
   },
   "blockers": [
-    "no fitted statistical model or actual GeoNames dataset pinned",
-    "new Stage 4A revision requires full regression validation",
+    "actual GeoNames snapshot audit pending; runtime still curated-only",
+    "no fitted statistical model or dependency/training freeze",
     "no safe publisher retrieval, durable evidence ledger or operational qualification"
   ]
 }
