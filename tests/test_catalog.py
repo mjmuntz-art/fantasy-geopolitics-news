@@ -40,3 +40,14 @@ class CatalogTests(unittest.TestCase):
         r=run(get,datetime(2026,12,10,12,16,tzinfo=timezone.utc))
         self.assertEqual(r['body_bytes'],len(data));self.assertEqual(r['archive_requests'],0)
         self.assertTrue(r['cache_roundtrip'])
+
+    def test_reject_history_removal(self):
+        a=self.c.publish_day(self.s.root,'2026-12-10',None)
+        day=self.s.load_day('2026-12-10');day['slots'].pop(B);self.s.save_day(day)
+        with self.assertRaises(IntegrityError):self.c.publish_day(self.s.root,'2026-12-10',a)
+        self.assertEqual(self.c.head(),a)
+    def test_stale_probe_diagnostics(self):
+        data=fx.FakeServer({A:b'abc'}).masterlist()
+        r=run(lambda _:io.BytesIO(data),datetime(2026,12,12,12,tzinfo=timezone.utc))
+        self.assertEqual(r['status'],'rejected');self.assertFalse(r['cache_roundtrip'])
+        self.assertEqual(r['slot'],A);self.assertEqual(r['body_bytes'],len(data))

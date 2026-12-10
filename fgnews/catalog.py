@@ -8,7 +8,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from .checkpoint import pack, restore, hash_file, members, validate_store, sha, MAX_TOTAL
+from .checkpoint import pack, restore, hash_file, members, validate_store, sha, MAX_TOTAL, MAX_FILE, MAX_FILES
 from .collector import Lock
 from .store import Store, atomic_write, dumps, IntegrityError
 
@@ -71,13 +71,26 @@ class Catalog:
                     s=Store(source);cfg=s.config()
                     if not cfg or day<cfg['epoch'][:4]+'-'+cfg['epoch'][4:6]+'-'+cfg['epoch'][6:8]:raise IntegrityError('invalid day for epoch')
                     if not s.manifest_path(day).is_file():raise IntegrityError('no day manifest')
+                    count=total=0
                     for name,p in members_for_day(source,day):
+                        size=p.stat().st_size;count+=1;total+=size
+                        if size>MAX_FILE or count>MAX_FILES or total>MAX_TOTAL:raise IntegrityError('day snapshot size limit')
                         q=stage/name;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
                 p=work/'bundle.zip';result=pack(stage,p)
                 if old and old['epoch']!=result['epoch']:raise IntegrityError('epoch mismatch')
                 days=dict(old['days']) if old else {}
                 entry={k:result[k] for k in ('sha256','bytes')}
-                if days.get(day)==entry:return expected_head
+                if day in days:
+                    prior=days[day];before=work/'prior'
+                    restore(self.blob(prior['sha256']),prior['sha256'],before)
+                    prev=Store(before).load_day(day)['slots'];curr=Store(stage).load_day(day)['slots']
+                    if not set(prev)<=set(curr):raise IntegrityError('day revision removes historical slot')
+                    for slot,r in prev.items():
+                        if r['status'] in ('verified','review_required'):
+                            n=curr[slot]
+                            if n['status'] not in ('verified','review_required') or any(n.get(k)!=r.get(k) for k in ('archive_sha256','derived_sha256')):
+                                raise IntegrityError('protected slot revision requires explicit correction policy')
+                    if prior==entry:return expected_head
                 days[day]=entry
                 if len(days)>MAX_DAYS or sum(x['bytes'] for x in days.values())>MAX_RESTORE:raise IntegrityError('catalog capacity limit')
                 dest=self.blob(entry['sha256']);dest.parent.mkdir(parents=True,exist_ok=True)
@@ -94,7 +107,7 @@ class Catalog:
     def restore(self,head,destination):
         """Restore an explicit trusted generation; missing days remain gaps."""
         c=self.load(digest_ok(head));dest=Path(destination).absolute()
-        if dest.exists() or dest.is_symlink():raise ValueError('new restore root required')
+        if dest.exists() or dest.is_symlink() or dest.resolve().is_relative_to(self.root):raise ValueError('new external restore root required')
         if not c['days'] or sum(x['bytes'] for x in c['days'].values())>MAX_RESTORE:raise IntegrityError('invalid restore size')
         dest.parent.mkdir(parents=True,exist_ok=True)
         with TemporaryDirectory(dir=dest.parent) as temp:
