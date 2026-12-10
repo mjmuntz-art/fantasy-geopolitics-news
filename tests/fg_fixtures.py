@@ -70,3 +70,15 @@ class FakeServer:
         if slot not in self.archives:
             raise OSError('404')
         return io.BytesIO(self.serve_override.get(slot, self.archives[slot]))
+
+
+def make_verified(store, slot, rows=None):
+    """Record a genuinely verified slot (real archive -> derived payload -> manifest), as the collector does."""
+    import hashlib as _h
+    from fgnews.derive import derive_rows
+    data = archive(slot, rows or default_rows(slot))
+    out, stats = derive_rows(data)
+    rel, dsha, dbytes = store.write_derived(slot, out)
+    return store.record_attempt(slot, 'verified', provider_bytes=len(data), provider_md5=_h.md5(data).hexdigest(),
+                                archive_sha256=_h.sha256(data).hexdigest(), derived_path=rel, derived_sha256=dsha,
+                                derived_bytes=dbytes, **stats)

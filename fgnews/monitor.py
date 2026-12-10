@@ -1,17 +1,19 @@
 """Storage, runtime, recovery and cost monitoring for a data root. Read-only.
 
+Everything under 'projection_estimates' and 'runtime.cost_*' is an ESTIMATE; the branch thresholds are
+configurable planning guards, not GitHub hard limits.
+
 Projections are ESTIMATES computed from measured per-slot sizes in the store. Stated assumptions are
 returned alongside every projection so reviewers can recompute them. Platform limits listed here are
 configurable reminders to re-verify against current GitHub documentation before choosing storage.
 """
 from __future__ import annotations
-import hashlib
 import math
 import time
 from datetime import datetime, timezone
 
 from .derive import iter_unique
-from .recovery import Policy, plan
+from .recovery import Policy, inventory, plan
 from .store import Store
 
 SLOTS_PER_DAY = 96
@@ -91,23 +93,18 @@ def status(data_root, now: datetime | None = None, policy: Policy = Policy(), as
     integrity = []
     intact = []
     for sl in verified_slots:
-        rec = store.get(sl)
-        p = store.derived_path(sl)
-        if not p.exists():
-            integrity.append({'slot': sl, 'problem': 'verified slot has no derived file'})
-        elif rec.get('derived_sha256') and hashlib.sha256(p.read_bytes()).hexdigest() != rec['derived_sha256']:
-            integrity.append({'slot': sl, 'problem': 'derived file checksum differs from manifest'})
-        else:
-            intact.append(sl)
+        prob = store.verify_payload(sl)
+        (integrity.append({'slot': sl, 'problem': prob}) if prob else intact.append(sl))
     t = time.perf_counter()
-    rows = sum(1 for _ in iter_unique(store, intact))
+    rows = sum(1 for _ in iter_unique(store, intact, require_complete=False))
     restore = {'verified_slots_read': len(intact), 'unique_rows': rows, 'seconds': round(time.perf_counter() - t, 4)}
     pl = plan(store, now, policy)
     return {'generated_at': now.isoformat(), 'days': days, 'store_bytes': sizes,
             'measured': {'verified_slots': len(verified_slots), 'mean_derived_bytes_per_slot': round(per_slot) if per_slot else None,
                          'mean_manifest_bytes_per_day': round(per_manifest_day), 'mean_run_report_bytes': round(per_run_report)},
             'integrity_problems': integrity, 'projection_estimates': projection, 'runtime': runtime, 'restore_measurement': restore,
-            'recovery_outlook': {k: pl[k] for k in ('expected', 'state_counts', 'backlog_after_run', 'unresolved', 'provider_gaps')},
+            'recovery_outlook': {k: pl[k] for k in ('expected', 'state_counts', 'backlog_after_run', 'unresolved')},
+            'inventory_since_epoch': inventory(store, now, policy),
             'assumptions': a,
             'warnings': ([] if not projection or projection['collector_data_branch']['days_until_warn_est'] > 180
                          else ['data branch projected to pass warn threshold within ~6 months; prefer release assets or reduce derived fields'])}

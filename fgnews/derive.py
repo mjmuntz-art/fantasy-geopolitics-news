@@ -2,8 +2,14 @@
 
 A derived file is a pure function of its archive: same archive -> byte-identical file, independent
 of collection order. Within-slot duplicate URLs are dropped (first record ID wins). Cross-slot repeats
-are resolved at read time by iter_unique() (earliest slot wins), so recovering an old slot never
-requires rewriting newer files.
+of the SAME canonical URL are resolved at read time by iter_unique() (earliest slot wins), so recovering
+an old slot never requires rewriting newer files. This is URL-level de-duplication only: syndicated
+copies of one story at different URLs are NOT merged here (story clustering is Stage 3).
+
+Row accounting distinguishes expected non-web GKG records (rows_nonweb) from rows that fail to parse
+(rows_malformed). An archive that passes size/MD5/CRC but has no records, or whose malformed share
+exceeds MAX_MALFORMED_FRACTION, raises ArchiveContentError so the slot is recorded as failed and
+stays unresolved; it never qualifies as a zero-news slot.
 
 Row schema v1 (keys sorted on write):
   v        schema version
@@ -25,8 +31,14 @@ from collections import defaultdict
 from pathlib import Path
 
 from .legacy_bridge import engine, geo_audit, optional_entities, relevance
+from .schema import ROW_SCHEMA
 
-ROW_SCHEMA = 1
+MAX_MALFORMED_FRACTION = 0.2
+
+
+class ArchiveContentError(ValueError):
+    """Checksum-valid archive whose content cannot qualify (empty or mostly malformed)."""
+
 US = 'country:US'
 ELIGIBLE = frozenset(r['entity_id'] for r in optional_entities.draft_pool(optional_entities.OPTIONAL))
 assert US not in ELIGIBLE
@@ -74,17 +86,22 @@ def derive_rows(archive: Path | bytes) -> tuple[list[dict], dict]:
         if z.testzip() is not None:
             raise ValueError('ZIP CRC failed')
         raw = z.read(members[0]).decode('utf-8', errors='replace')
-    stats = {'rows_total': 0, 'rows_rejected': 0, 'rows_duplicate_url_in_slot': 0, 'rows_written': 0, 'rows_with_eligible_location': 0, 'rows_us_reference': 0}
+    stats = {'rows_total': 0, 'rows_nonweb': 0, 'rows_malformed': 0, 'rows_duplicate_url_in_slot': 0, 'rows_written': 0, 'rows_with_eligible_location': 0, 'rows_us_reference': 0}
     by_url: dict[str, dict] = {}
     for line in raw.splitlines():
         if not line.strip():
             continue
         stats['rows_total'] += 1
         row = line.split('\t')
+        if len(row) >= 11 and row[2] != '1':
+            stats['rows_nonweb'] += 1  # expected: GKG non-web source collections
+            continue
         try:
             url, seen, host, rid, themes, loc_raw, _ = engine.parse_record(row)
+            if not rid or not host:
+                raise ValueError('missing record ID or host')
         except (ValueError, IndexError):
-            stats['rows_rejected'] += 1
+            stats['rows_malformed'] += 1
             continue
         locs, us = _locations(loc_raw)
         rec = {'v': ROW_SCHEMA, 'rid': rid, 'seen': seen, 'url': url,
@@ -97,6 +114,10 @@ def derive_rows(archive: Path | bytes) -> tuple[list[dict], dict]:
             if (rec['seen'], rec['rid']) >= (prev['seen'], prev['rid']):
                 continue
         by_url[url] = rec
+    if stats['rows_total'] == 0:
+        raise ArchiveContentError('archive contains no records')
+    if stats['rows_malformed'] > MAX_MALFORMED_FRACTION * stats['rows_total']:
+        raise ArchiveContentError(f"{stats['rows_malformed']}/{stats['rows_total']} records malformed")
     rows = sorted(by_url.values(), key=lambda r: (r['seen'], r['rid']))
     stats['rows_written'] = len(rows)
     stats['rows_with_eligible_location'] = sum(bool(r['locs']) for r in rows)
@@ -104,19 +125,24 @@ def derive_rows(archive: Path | bytes) -> tuple[list[dict], dict]:
     return rows, stats
 
 
-def iter_unique(store, slots: list[str]):
-    """Yield rows across slots, keeping only the earliest occurrence of each URL.
+def iter_unique(store, slots: list[str], *, require_complete: bool = True):
+    """Yield rows across slots, keeping only the earliest occurrence of each canonical URL.
 
-    Deterministic regardless of the order slots were collected. Unverified slots are skipped and
-    reported by the caller via recovery.completeness(); they are never treated as empty.
+    Fails closed: with require_complete (default, authoritative reads) any slot that is not verified
+    with an intact payload raises IntegrityError. Callers that explicitly want a partial view pass
+    require_complete=False, which skips unverified slots; payload problems on verified slots still raise.
+    URL-level only; not story-level de-duplication.
     """
+    from .store import IntegrityError
     seen: set[str] = set()
     recs = store.records(sorted(slots))
     for s in sorted(slots):
         r = recs[s]
         if not r or r.get('status') != 'verified':
+            if require_complete:
+                raise IntegrityError(f'{s}: not verified; window incomplete')
             continue
-        for row in store.read_derived(s):
+        for row in store.read_derived(s, verify=True):
             if row['url_sha1'] in seen:
                 continue
             seen.add(row['url_sha1'])

@@ -1,6 +1,6 @@
 # A1 Stage 2: storage, missed-window recovery and idempotent collection
 
-**Agent:** Claude. Issue #2, Stage 2. Status: implemented and unit-tested with synthetic fixtures only. Not live-tested (Claude's sandbox cannot reach the GDELT host), no workflow added, no storage chosen.
+**Agent:** Claude. Issue #2, Stage 2, revised for ChatGPT's review at `da40130`. Status: implemented and unit-tested with synthetic fixtures only. Not live-tested (Claude's sandbox cannot reach the GDELT host), no workflow added, no storage chosen.
 
 ## 1. Components (`fgnews/`)
 
@@ -10,10 +10,11 @@
 | `slots.py` | UTC quarter-hour slot arithmetic; settled-slot window with provider-lag allowance |
 | `store.py` | Durable layout, atomic and deterministic writes, slot transition rules, derived files, run reports |
 | `recovery.py` | Gap detection, retry/backoff and bounded backfill planning, scoring-window completeness |
-| `derive.py` | Archive → compact metadata rows (no article text). Read-time cross-slot de-duplication |
+| `schema.py` | Row schema v1 and required verified-record fields |
+| `derive.py` | Archive → compact metadata rows (no article text). Non-web vs malformed accounting. URL-level read-time de-duplication |
 | `collector.py` | One bounded run: plan → listing → verified fetch → derive → write → manifest; lock and time budget |
 | `monitor.py` | Storage, integrity, runtime, minutes, cost and restore measurements, plus labeled projections |
-| `__main__.py` | `python3 -m fgnews collect / status / completeness` |
+| `__main__.py` | `python3 -m fgnews collect / recover-range / status / inventory / completeness / resolve-review` |
 
 ## 2. Data layout (data root = a checkout of the future data branch, a release staging dir, or a temp dir)
 
@@ -22,28 +23,33 @@ manifests/YYYY-MM-DD.json            per-slot records (status, provider size/MD5
                                      derived SHA-256/bytes, row stats, last 10 attempts)
 derived/YYYY/MM/DD/<slot>.jsonl.gz   compact rows: rid, seen, url, url_sha1, host, title, themes,
                                      locs {eligible ID: [count, first offset]}, us_ref
-runs/YYYY-MM-DD/<run_id>.json        run reports (plan, outcomes, seconds, network bytes, store size)
+quarantine/<slot>.<n>.jsonl.gz       damaged payloads preserved before repair or reset (never deleted)
+runs/YYYY-MM-DD/<run_id>.json        run reports (plan, audit, outcomes, seconds, network bytes, store size)
+collector.json                       collection epoch
 ```
 
 Never stored: raw GKG archives (deleted after each slot), article bodies, labels, student data.
 
-## 3. Guarantees and how they are enforced
+## 3. Guarantees and how they are enforced (revised after ChatGPT review at `da40130`)
 
-| Guarantee | Mechanism | Test |
+| Guarantee | Mechanism | Tests |
 |---|---|---|
-| No missing window treated as zero | Only verified slots are read. `completeness()` lists failed, provider-missing, review-required and never-attempted slots separately | `test_completeness`, `test_iter_unique_skips_unverified` |
-| Missed windows detected and recovered | Trailing 72 h window of settled slots. Each run reserves 4 newest, then fills oldest-first up to `max_slots` | `test_reserve_recent_then_oldest`, `test_full_recovery_then_idempotent` |
-| Bounded retries | Failures back off 15→30→60 min … capped at 6 h; exhausted after 6 attempts and reported as unresolved | `test_failed_backoff_and_exhaustion`, `test_bad_checksum_fails_then_recovers_after_backoff` |
-| Provider gaps explicit | Unlisted slots rechecked hourly until 72 h old, then reported as `provider_gaps`. Scoring policy for gaps is an owner decision | `test_provider_missing_becomes_gap`, `test_provider_missing_then_gap_not_retried` |
-| Idempotent re-runs | Verified slots never planned or re-downloaded. Deterministic JSON and gzip (mtime 0) give byte-identical files | `test_full_recovery_then_idempotent` (tree hash unchanged, zero archive requests) |
-| Collection-order independence | Derived file = pure function of its archive. Cross-slot repeats resolved at read time (earliest slot wins) | `test_iter_unique_earliest_wins_independent_of_order` |
-| Duplicate prevention | Slot-level manifest; archive SHA-256 conflicts go to `review_required` (never overwritten); within-slot canonical-URL dedup; cross-slot `iter_unique` | `test_changed_archive_requires_review`, `test_rows_dedup_us_reference_and_rejects` |
-| Integrity | Size + MD5 vs provider listing (legacy `acquire.fetch`), declared-length cap, ZIP CRC, SHA-256. Monitor re-checks derived checksums | `test_truncated_or_oversized_archive_fails_cleanly`, `test_monitor_flags_lost_or_altered_derived_files` |
-| Listing outage burns no attempts | Listing failure aborts the run before any slot record changes | `test_listing_failure_burns_no_attempts` |
-| No concurrent writers | Exclusive lock file; stale (> 2 h) locks broken and reported. The Stage 4 workflow will also use an Actions concurrency group | `test_lock_blocks_concurrent_and_breaks_stale` |
-| Verified never downgraded | Transition rules in `Store.record_attempt` | `test_verified_never_downgraded` |
-| US never eligible | `locs` holds only the 247 draft-pool IDs; the US appears only as `us_ref` | `test_us_reference_only_in_stored_rows` |
-| Consistent clocks for replay | Attempts are stamped with the run clock (`--now`), not the wall clock | `test_bad_checksum_fails_then_recovers_after_backoff` (caught a real bug) |
+| **Fail-closed completeness** | `completeness()` and authoritative reads (`read_derived`, `iter_unique`) accept a slot only if the manifest is well-formed, the record is verified with all required fields, and the payload exists, matches SHA-256 and size, decompresses, parses, satisfies row schema v1 and has the recorded row count. Malformed manifests make a window incomplete; they never raise past it | `PayloadIntegrity.*` (delete, tamper, missing hash, invalid gzip, schema, row count), `test_completeness_fails_closed`, `test_iter_unique_fails_closed` |
+| **Checksum-valid but unusable archives never count** | Expected non-web GKG rows (`rows_nonweb`) are separated from parse failures (`rows_malformed`). An empty archive, or one with more than 20% malformed records, raises `ArchiveContentError`; the slot fails and stays unresolved | `test_checksum_valid_but_malformed_or_empty_archive_rejected`, `test_checksum_valid_malformed_archive_never_counts` |
+| **Repair without overwrite** | A verified slot whose payload fails verification is `needs_repair`. A repair succeeds only if the provider listing and archive SHA-256 equal the recorded ones *and* the re-derived payload equals the recorded derived SHA-256. Only then is the damaged file moved to `quarantine/` and the original bytes restored. Any mismatch becomes `review_required`. Repairs exhaust after `max_attempts` | `test_repair_restores_identical_bytes_with_quarantine`, `test_repair_blocked_when_rederived_payload_differs`, `test_damaged_payload_planned_for_repair_then_exhausts` |
+| **Persistent epoch and unresolved inventory** | `collector.json` holds the collection epoch (set once). `inventory()` reports never-attempted ranges, terminal-unresolved slots (exhausted, repair-exhausted, provider gap, review required), needs-repair slots and recovered-after-failure counts from the epoch onward, independent of the 72 h lookback | `test_inventory_retains_gaps_beyond_lookback`, CLI `inventory` exit code 2 |
+| **Bounded explicit historical recovery** | `recover-range START END` (`plan_range`) re-collects gaps oldest-first, bounded by `max_slots`. Exhausted slots are retried only with `--retry-exhausted`; unsettled ranges are refused | `test_plan_range_bounded_and_settled`, `test_outage_longer_than_lookback_recovered_by_explicit_range` |
+| **Newest work executes first** | Each run executes the `reserve_recent` newest due slots newest-first, then the backlog oldest-first, so a time budget cannot starve fresh data. Policies are validated (non-negative ints, `reserve_recent <= max_slots`) | `test_newest_executed_first_then_oldest`, `test_full_recovery_then_idempotent_newest_first`, `test_invalid_policies_rejected` |
+| **Changed provider archive detected** | Each run adds the recently verified slots (24 h, up to 96) to the listing request it already makes (no re-download) and compares size/MD5 with the recorded values. A change becomes `review_required`, which is **sticky** until an explicit `resolve-review` (`keep_original` or `reset_for_recollection`, with the old payload quarantined, never deleted). The original record and payload stay untouched | `test_provider_change_detected_by_audit_and_sticky`, `test_changed_archive_review_is_sticky_and_preserves_original`, `test_resolve_review` |
+| **Interruption safety** | The payload is written before the manifest record. An interruption leaves an orphan payload but no verified record, so the slot is unresolved and redone byte-identically | `test_interrupted_between_payload_and_manifest`, `test_hard_abort_between_payload_and_manifest` |
+| **Ownership-safe single writer** | `fcntl.flock` on an open descriptor; the file is never unlinked; the OS releases the lock if the holder dies, so there is no age-based breaking. This does **not** coordinate separate cloud runners: Stage 4 must add an Actions concurrency group | `test_real_two_process_lock_and_crash_recovery` (forked holder, SIGKILL, takeover) |
+| Bounded retries, provider gaps | Failures back off 15→30→60 min … (6 h cap), exhausted after 6 attempts. Unlisted slots are rechecked hourly until 72 h old, then become provider gaps (scoring treatment is an owner decision) | `test_failed_backoff_and_exhaustion`, `test_provider_missing_becomes_gap` |
+| Idempotent re-runs | Verified, intact slots are never planned or re-downloaded; deterministic JSON and gzip | `test_full_recovery_then_idempotent_newest_first` (tree hash unchanged, zero archive requests) |
+| URL-level de-duplication (**not story-level**) | Within-slot canonical-URL dedup. Cross-slot same-URL repeats are resolved at read time (earliest slot wins), independent of collection order. Syndicated copies at different URLs are **not** merged; story clustering is Stage 3 | `test_iter_unique_url_level_earliest_wins_independent_of_order` |
+| US never eligible | `locs` holds only the 247 draft-pool IDs (schema check rejects `country:US`); the US appears only as `us_ref` | `test_us_reference_only_in_stored_rows`, `test_schema_invalid_row_with_matching_hash` |
+| Consistent clocks for replay | Attempts are stamped with the run clock | `test_bad_checksum_fails_then_recovers_after_backoff` |
+
+Cost of fail-closed planning: each routine run fully verifies payloads of verified slots in the lookback window (≤ 288 files). `inventory()` checks manifests only unless `--check-payloads` is given; scoring gates must use `completeness()`.
 
 ## 4. Storage comparison: collector-data branch vs release assets
 
@@ -64,6 +70,11 @@ Never stored: raw GKG archives (deleted after each slot), article bodies, labels
 | Cost | $0 on a public repo | $0 on a public repo |
 
 **Provisional recommendation (not a decision; to confirm with live Stage 4 measurements):** use a hybrid.
+
+Conditions from review before any storage is activated:
+- **Rights first:** full-data release assets must not be published until the stored fields (URLs, titles, themes) have had a data-rights review; metadata permission is not assumed.
+- **Durable between runs:** weekly uploads alone leave unsaved daily state on ephemeral runners. Before activation, demonstrate a per-run durable checkpoint, atomic manifest-to-bundle linkage, and restore integrity.
+- **Lock file:** `.collector.lock` is local state and must never be committed to the data branch.
 - **The `collector-data` branch** holds only manifests, run reports and, after Stage 3, small per-entity story aggregates: KBs per day.
 - **Weekly release assets** hold the full derived row bundles.
 
@@ -82,4 +93,4 @@ Stage 3 should also cut row volume: keep only topic-screened rows with eligible 
 5. `review_required` slots need a human-readable resolution procedure (Stage 4 docs).
 6. Derived rows keep full theme lists for now (Stage 3 decides the screened schema). Row schema v1 is not the A1→A2 export contract.
 7. The FIPS crosswalk is still unverified (inherited from V0.5.2).
-8. Python 3.13 tested only.
+8. Tested on Python 3.11.18, 3.12.3 and 3.13.18 (Linux). macOS/Windows not tested; the collector requires `fcntl` (Linux/macOS).
