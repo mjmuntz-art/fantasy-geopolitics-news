@@ -1,0 +1,31 @@
+name: A1 Stage 4A.2 authorized one-time metadata smoke
+on:
+  push:
+    branches:
+      - chatgpt/a1-stage4a2-once-20261210
+    paths:
+      - .github/workflows/a1-stage4a2-once-20261210.yml
+permissions:
+  contents: read
+concurrency:
+  group: a1-manual-metadata-smoke
+  cancel-in-progress: false
+jobs:
+  once:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout approved and tested runtime
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 62b889c7077b325f574e67465a44b269f8cdbd88
+          persist-credentials: false
+      - name: Check exact source and prior qualification guard
+        run: |
+          test "$(git rev-parse HEAD)" = "62b889c7077b325f574e67465a44b269f8cdbd88"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+      - name: Single authorized one-hour metadata experiment
+        run: timeout --kill-after=5s 195s python3 -m fgnews.cloud_smoke 20261210200000 20261210210000 --authorize BOUNDED_METADATA_SMOKE
