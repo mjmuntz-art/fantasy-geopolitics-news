@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import SCHEMA_VERSION
 from .schema import VERIFIED_REQUIRED, row_problem
+from .limits import MAX_PAYLOAD_BYTES, MAX_PAYLOAD_EXPANDED
 from .slots import day_of, stamp
 
 STATUSES = ('verified', 'failed', 'provider_missing', 'review_required')
@@ -186,8 +187,12 @@ class Store:
             problem = self.verify_payload(slot, rec)
             if problem:
                 raise IntegrityError('cannot keep original: ' + problem)
+            conflict = rec.get('conflicting_observation', {})
+            if 'provider_bytes' in conflict and 'provider_md5' in conflict:
+                rec['acknowledged_listing'] = {'bytes': conflict['provider_bytes'], 'md5': conflict['provider_md5']}
         else:
             self.quarantine(slot)
+            rec.pop('acknowledged_listing', None)
             rec['status'] = 'failed'
             for k in ('derived_path', 'derived_sha256', 'derived_bytes', 'verified_at'):
                 rec.pop(k, None)
@@ -240,13 +245,19 @@ class Store:
         if not p.exists():
             return 'payload missing'
         try:
+            if p.stat().st_size > MAX_PAYLOAD_BYTES:
+                return 'payload compressed size exceeds limit'
             data = p.read_bytes()
         except OSError:
             return 'payload unreadable'
         if hashlib.sha256(data).hexdigest() != rec['derived_sha256'] or len(data) != rec['derived_bytes']:
             return 'payload checksum or size mismatch'
         try:
-            text = gzip.decompress(data).decode('utf-8')
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as f:
+                raw = f.read(MAX_PAYLOAD_EXPANDED + 1)
+            if len(raw) > MAX_PAYLOAD_EXPANDED:
+                return 'payload expanded size exceeds limit'
+            text = raw.decode('utf-8')
             rows = [json.loads(line) for line in text.splitlines() if line.strip()]
         except (OSError, EOFError, zlib.error, UnicodeDecodeError, ValueError):
             return 'payload not decodable'
@@ -263,8 +274,14 @@ class Store:
             problem = self.verify_payload(slot)
             if problem:
                 raise IntegrityError(f'{slot}: {problem}')
-        with gzip.open(self.derived_path(slot), 'rt', encoding='utf-8') as f:
-            return [json.loads(line) for line in f if line.strip()]
+        p = self.derived_path(slot)
+        if p.stat().st_size > MAX_PAYLOAD_BYTES:
+            raise IntegrityError('payload compressed size exceeds limit')
+        with gzip.open(p, 'rb') as f:
+            raw = f.read(MAX_PAYLOAD_EXPANDED + 1)
+        if len(raw) > MAX_PAYLOAD_EXPANDED:
+            raise IntegrityError('payload expanded size exceeds limit')
+        return [json.loads(line) for line in raw.decode('utf-8').splitlines() if line.strip()]
 
     # ---------- run reports ----------
     def write_run(self, report: dict) -> Path:

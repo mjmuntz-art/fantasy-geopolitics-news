@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "f2c78dd3b7760adc9805ef976091e177106e981a",
+  "base_commit": "e60b453eb4b8ef648a21b6e0e2501c4766eea87f",
   "pipeline": "pipeline-research-v1",
   "files": {
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
@@ -10,19 +10,22 @@
     "fgnews/candidate_window.py": "83ffc7f33b8ce8df9422306979aadad394b0bc38",
     "fgnews/classification_replay.py": "e62d3a5d20cf757133b36505381d6b15fa341b8d",
     "fgnews/classification.py": "e75e807b32baa2f8ac2d85aae6c2442d867b35e1",
-    "fgnews/collector.py": "dda84e77c84dc899c11c9486d327f20b293e18e9",
-    "fgnews/derive.py": "c3367850afc1a29b35bfc3d444068ab1a7f75afb",
+    "fgnews/cloud_smoke.py": "3382bea54a558b0a2a6f8d8ee14f9499db9f9a32",
+    "fgnews/cloud_transport.py": "11a6e6c61fdb2e862214405fcb7a487a97224aca",
+    "fgnews/collector.py": "914ab482cbbeaf475bd467691b45addc0c521f7d",
+    "fgnews/derive.py": "aaecce3c9c49d6f9f2e53a5d5f7527a517befa1c",
     "fgnews/gazetteer.py": "84fad063dc71f9ee842508f47c256a17ab926a6e",
     "fgnews/legacy_bridge.py": "587c5b22978a9825bd04b660eacbb322fe2cc18d",
+    "fgnews/limits.py": "022042d65b378c2980ec87843c8f517532158538",
     "fgnews/monitor.py": "26bd668f111b9cc9c41408b57f14b2d531204994",
     "fgnews/optimization_replay.py": "f82a2ec3da829aafcd2c0a8f134a41864495d977",
     "fgnews/optimization.py": "fb0788482809ba3b88dd77ce775fc7d247b5a85e",
     "fgnews/pipeline.py": "0ae5e5d14754f6a46bf9cf66a6b3a2fa13963ee4",
-    "fgnews/recovery.py": "820f884296da310e206c45fca44e2fa081e9b044",
+    "fgnews/recovery.py": "790a72ba3c60369a742e5c7ee3cffcd2dc7fe254",
     "fgnews/schema.py": "6a85b11b393265dd90f41abf12c654d0be14f7ca",
     "fgnews/screen.py": "fd1bbe76b6de9ff63ad2b11ed01d08550ef0c5c3",
     "fgnews/slots.py": "11aea4f5e6d7ab5c1876e57634dca90c82ad903c",
-    "fgnews/store.py": "c4ecd65ae6cd11154ba3f69d613881ba57e9c983",
+    "fgnews/store.py": "5c523961c4002e0b0c6732c671f14ab42340b1bf",
     "fgnews/stories.py": "137de4270e6bdc9d3093a44c4af9588a1e777815",
     "fgnews/story_index.py": "ff545515e4415442395d199e45b67cee981225d2",
     "fgnews/story_replay.py": "2b7f20a313d0a73b3d53c6c8b4dea2479de2754b",
@@ -70,7 +73,7 @@
   },
   "blockers": [
     "no fitted statistical model or actual GeoNames dataset pinned",
-    "no independent full-checkout validation",
-    "no live transport, durable evidence ledger, or operational qualification"
+    "new Stage 4A revision requires full regression validation",
+    "no safe publisher retrieval, durable evidence ledger or operational qualification"
   ]
 }

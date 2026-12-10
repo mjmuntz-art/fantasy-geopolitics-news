@@ -69,7 +69,14 @@ def classify(slot: str, rec: dict | None, now: datetime, p: Policy, payload_prob
             if a['outcome'] == 'verified':
                 break
             trailing += a['outcome'] in ('failed', 'provider_missing')
-        return 'repair_exhausted' if trailing >= p.max_attempts else 'needs_repair'
+        if trailing >= p.max_attempts:
+            return 'repair_exhausted'
+        if trailing:
+            last = _last_attempt(rec)
+            wait = timedelta(minutes=min(15 * 2 ** min(trailing - 1, 20), p.backoff_cap_minutes))
+            if last is not None and now - last < wait:
+                return 'repair_waiting_backoff'
+        return 'needs_repair'
     if st == 'review_required':
         return 'review_required'
     if st == 'provider_missing':

@@ -35,6 +35,7 @@ from pathlib import Path
 
 from . import SCHEMA_VERSION
 from .derive import derive_rows
+from .limits import MAX_ARCHIVE_BYTES, MAX_PAYLOAD_BYTES, MAX_MANIFEST_BYTES, MAX_MANIFEST_LINE
 from .legacy_bridge import acquire
 from .recovery import Policy, plan, plan_range
 from .slots import window
@@ -87,7 +88,15 @@ class CountingOpener:
 def masterlist_provider(opener):
     def provider(wanted: set[str]) -> dict:
         with opener(acquire.BASE + 'masterfilelist.txt') as f:
-            return acquire.parse_manifest(f, wanted)
+            total = 0
+            def bounded_lines():
+                nonlocal total
+                for line in f:
+                    total += len(line)
+                    if len(line) > MAX_MANIFEST_LINE or total > MAX_MANIFEST_BYTES:
+                        raise ValueError('provider listing exceeds research limits')
+                    yield line
+            return acquire.parse_manifest(bounded_lines(), wanted)
     provider.name = 'masterfilelist'
     return provider
 
@@ -142,7 +151,7 @@ def _du(root: Path, sub: str) -> int:
 
 
 def _audit(store, listing, slots, at):
-    out = {'checked': 0, 'unchanged': 0, 'flagged_review': [], 'not_listed': []}
+    out = {'checked': 0, 'unchanged': 0, 'acknowledged': [], 'flagged_review': [], 'not_listed': []}
     recs = store.records(slots)
     for s in slots:
         r, item = recs[s], listing.get(s)
@@ -152,8 +161,11 @@ def _audit(store, listing, slots, at):
         if item is None:
             out['not_listed'].append(s)  # provider no longer lists it: report, do not alter verified data
         elif (item['bytes'], item['md5']) != (r.get('provider_bytes'), r.get('provider_md5')):
-            store.flag_provider_change(s, item, at=at)
-            out['flagged_review'].append(s)
+            if r.get('acknowledged_listing') == {'bytes': item['bytes'], 'md5': item['md5']}:
+                out['acknowledged'].append(s)
+            else:
+                store.flag_provider_change(s, item, at=at)
+                out['flagged_review'].append(s)
         else:
             out['unchanged'] += 1
     return out
@@ -161,6 +173,8 @@ def _audit(store, listing, slots, at):
 
 def _collect_slot(store, slot, item, tmp, counter, at, repair: bool):
     rec = store.get(slot)
+    if type(item['bytes']) is not int or not 0 < item['bytes'] <= MAX_ARCHIVE_BYTES:
+        raise ValueError('declared archive size exceeds research limits')
     path, origin = acquire.fetch(item, tmp, counter)
     try:
         data = path.read_bytes()
@@ -169,6 +183,8 @@ def _collect_slot(store, slot, item, tmp, counter, at, repair: bool):
     sha = hashlib.sha256(data).hexdigest()
     rows, stats = derive_rows(data)
     payload = encode_rows(rows)
+    if len(payload) > MAX_PAYLOAD_BYTES:
+        raise ValueError('derived payload size exceeds research limits')
     dsha = hashlib.sha256(payload).hexdigest()
     if repair:
         if (item['bytes'], item['md5']) != (rec.get('provider_bytes'), rec.get('provider_md5')) or sha != rec.get('archive_sha256'):
