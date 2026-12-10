@@ -34,7 +34,7 @@ class StoryIndex:
     Each committed slot persists its canonical metadata digest. A changed or missing
     slot is not silently patched. Rebuild on a separate database for corrections.
     """
-    def __init__(self, path, epoch):
+    def __init__(self, path, epoch, *, gazetteer=None):
         acquire.stamp(epoch)
         self.db = sqlite3.connect(path)
         self.db.execute('PRAGMA foreign_keys=ON')
@@ -50,8 +50,9 @@ class StoryIndex:
         CREATE INDEX IF NOT EXISTS member_story ON members(story,slot);
         CREATE TABLE IF NOT EXISTS links (story TEXT REFERENCES stories(id), prior TEXT REFERENCES stories(id), reason TEXT NOT NULL, similarity REAL NOT NULL, PRIMARY KEY(story,prior,reason));
         ''')
-        self.geo = Gazetteer()
-        cfg = dict(epoch=epoch,version=VERSION,classifier=CLASSIFIER,geo=digest(self.geo.manifest()))
+        self.geo = gazetteer if gazetteer is not None else Gazetteer()
+        from .geonames_audit import index_digest
+        cfg = dict(epoch=epoch,version=VERSION,classifier=CLASSIFIER,geo=index_digest(self.geo))
         with self.db:
             old = dict(self.db.execute('SELECT key,value FROM config'))
             if old and old != cfg: raise ValueError('index configuration mismatch')

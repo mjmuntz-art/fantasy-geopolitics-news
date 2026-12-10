@@ -9,7 +9,7 @@ from .limits import MAX_MANIFEST_LINE, MAX_SMOKE_BYTES, MAX_SMOKE_REQUESTS
 from .legacy_bridge import acquire
 
 HOST = 'data.gdeltproject.org'
-PATH = re.compile(r'(?:masterfilelist\.txt|\d{14}\.gkg\.csv\.zip)\Z')
+PATH = re.compile(r'(?:masterfilelist\.txt|lastupdate\.txt|\d{14}\.gkg\.csv\.zip)\Z')
 
 
 class LimitedResponse:

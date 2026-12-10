@@ -29,7 +29,7 @@ def verify_freeze(root, manifest):
 
 
 def execute(store, start, end, fetch, *, budget=100, host_cap=4, strategy='coverage',
-            root=None, lock_factory=None):
+            root=None, lock_factory=None, geo_dir=None):
     """Read verified collector prefix, persist research index, return unresolved ledger.
 
     Caller supplies an offline evidence callback only. No HTTP adapter is provided.
@@ -41,6 +41,11 @@ def execute(store, start, end, fetch, *, budget=100, host_cap=4, strategy='cover
     root = Path(root) if root is not None else Path(__file__).resolve().parents[1]
     manifest = json.loads((root/'candidate_freeze.json').read_text())
     frozen = verify_freeze(root,manifest)
+    from .gazetteer import Gazetteer
+    from .geonames_audit import index_digest
+    from .geo_snapshot import load
+    geo=Gazetteer() if geo_dir is None else load(geo_dir,json.loads((root/'geonames_snapshot.json').read_text()))
+    geo_hash=index_digest(geo)
     if lock_factory is None:
         from .collector import Lock
         lock_factory = Lock
@@ -60,12 +65,12 @@ def execute(store, start, end, fetch, *, budget=100, host_cap=4, strategy='cover
             if not r or r.get('status')!='verified':problems[s]='unverified'
             elif (p:=store.verify_payload(s,r)):problems[s]=p
         base=dict(version=VERSION,freeze=frozen,epoch=epoch,start=start,end_exclusive=end,official=False,
-                  expected=len(slots),verified=len(slots)-len(problems))
+                  expected=len(slots),verified=len(slots)-len(problems),geo_sha256=geo_hash,geo_external=bool(geo.sources))
         if problems:return dict(base,status='incomplete',problems=problems,results=[],attempts=[])
         # Every prefix payload re-read and compared against the immutable index slot digest.
         # A research database is private local state, never a public Git artifact.
-        path=Path(store.root)/'research'/('story-index-'+frozen+'.sqlite');path.parent.mkdir(parents=True,exist_ok=True)
-        idx=StoryIndex(path,epoch)
+        path=Path(store.root)/'research'/('story-index-'+frozen+'-'+geo_hash+'.sqlite');path.parent.mkdir(parents=True,exist_ok=True)
+        idx=StoryIndex(path,epoch,gazetteer=geo)
         try:
             for s in slots:idx.ingest(s,store.read_derived(s,verify=True))
             q=candidates(idx,start,end)
@@ -75,7 +80,7 @@ def execute(store, start, end, fetch, *, budget=100, host_cap=4, strategy='cover
                     r=item['record']
                     for pair in item['pairs']:chosen.setdefault(pair,[]).append(r)
             else:chosen=q
-            out=run(chosen,fetch,budget=budget,host_cap=host_cap)
+            out=run(chosen,fetch,budget=budget,host_cap=host_cap,gazetteer=geo)
             results=out['results']+[
                 dict(story_id=sid,entity=e,attempted=False,tried=0,state='insufficient_evidence',reason='not_selected')
                 for sid,e in sorted(q.keys()-chosen.keys())]

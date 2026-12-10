@@ -70,13 +70,13 @@ def inspect(record, entity, source, geo):
     return dict(state='insufficient_evidence',reason='content_needs_review',sha256=expected,checked_at=checked.isoformat(),freshness=freshness,topics=topics,mention_count=count,role_signal=signal,conflict=conflict)
 
 
-def run(queue, fetch, *, budget, host_cap=4, per_pair=2):
+def run(queue, fetch, *, budget, host_cap=4, per_pair=2, gazetteer=None):
     """Fetch callback gets a record and returns evidence. Budget counts calls, not HTTP.
     Balance across entities by served-pair count. Cache by record identity in this run.
     No retries of identical record, no bypass of restricted/failed retrieval.
     """
     if any(type(x) is not int or x<0 for x in (budget,host_cap,per_pair)) or not host_cap or not per_pair:raise ValueError('invalid limits')
-    geo=Gazetteer(); cache={}; hosts=Counter(); served=Counter(); attempts=[]; results=[]
+    geo=gazetteer if gazetteer is not None else Gazetteer(); cache={}; hosts=Counter(); served=Counter(); attempts=[]; results=[]
     pending={}
     for (sid,e),records in queue.items():
         if e not in POOL:raise ValueError('ineligible entity')
