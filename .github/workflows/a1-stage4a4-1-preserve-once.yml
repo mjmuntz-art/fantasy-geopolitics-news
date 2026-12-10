@@ -1,0 +1,109 @@
+name: A1 Stage 4A.4.1 one-time licensed geography preservation and listing probe
+on:
+  push:
+    branches: [chatgpt/a1-stage4a4-1-preserve-once-20261210]
+    paths: [.github/workflows/a1-stage4a4-1-preserve-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: a1-stage4a4-1-preserve-once
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.run_number == 1 && github.run_attempt == 1
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      asset_sha: ${{ steps.bundle.outputs.asset_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 58322be6e6f4581868491d13ed3905a479e5d978
+          persist-credentials: false
+      - name: Offline preflight
+        run: |
+          test "$(git rev-parse HEAD)" = "58322be6e6f4581868491d13ed3905a479e5d978"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: geonames-20261210-ccby4
+          run-id: 48661813367
+          repository: mjmuntz-art/fantasy-geopolitics-news
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/geonames
+      - name: Verify exact licensed bytes and assemble only allowed files
+        id: bundle
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- env RUNNER_TEMP="$RUNNER_TEMP" GITHUB_OUTPUT="$GITHUB_OUTPUT" python3 - <<'PY'
+          import json,os,zipfile,hashlib
+          from pathlib import Path
+          from fgnews.geo_snapshot import load
+          from fgnews.geonames_audit import index_digest
+          t=Path(os.environ['RUNNER_TEMP']);g=t/'geonames'
+          pin=Path('geonames_snapshot.json');m=json.loads(pin.read_text())
+          geo=load(g,m);assert len(geo.index)==186448
+          asset=t/'geonames-20261210-ccby4.zip'
+          with zipfile.ZipFile(asset,'w',compression=zipfile.ZIP_STORED) as z:
+              for name in sorted(m['datasets']):z.writestr(zipfile.ZipInfo(name),(g/name).read_bytes())
+              z.writestr(zipfile.ZipInfo('geonames_snapshot.json'),pin.read_bytes())
+              z.writestr(zipfile.ZipInfo('ATTRIBUTION.txt'),b'GeoNames data: https://www.geonames.org/ and https://download.geonames.org/export/dump/\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nOriginal provider files unmodified. Fantasy Geopolitics builds a normalized geographic entity crosswalk separately. Snapshot observed 2026-12-10.\n')
+          h=hashlib.sha256(asset.read_bytes()).hexdigest()
+          print(json.dumps(dict(asset_bytes=asset.stat().st_size,asset_sha256=h,index_sha256=index_digest(geo),aliases=len(geo.index),official=False)))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('asset_sha='+h+'\n')
+          PY
+      - name: Publish licensed data-only prerelease once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create geonames-20261210-ccby4 "$RUNNER_TEMP/geonames-20261210-ccby4.zip" --repo mjmuntz-art/fantasy-geopolitics-news --target 58322be6e6f4581868491d13ed3905a479e5d978 --title "GeoNames snapshot 2026-12-10 (CC BY 4.0)" --prerelease --latest=false --notes "Data-only research snapshot, not a software release or scoring qualification. GeoNames https://www.geonames.org/ and https://download.geonames.org/export/dump/ — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Unmodified source files, attribution and checksums included. No news records or student data. No automatic replacement."
+          gh release view geonames-20261210-ccby4 --repo mjmuntz-art/fantasy-geopolitics-news --json url,tagName,isPrerelease,assets
+  verify:
+    needs: preserve
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 58322be6e6f4581868491d13ed3905a479e5d978
+          persist-credentials: false
+      - name: Download preserved release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download geonames-20261210-ccby4 --repo mjmuntz-art/fantasy-geopolitics-news --pattern geonames-20261210-ccby4.zip --dir "$RUNNER_TEMP"
+      - name: Verify release restoration offline
+        env:
+          ASSET_SHA: ${{ needs.preserve.outputs.asset_sha }}
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- env RUNNER_TEMP="$RUNNER_TEMP" ASSET_SHA="$ASSET_SHA" python3 - <<'PY'
+          import json,os,zipfile,hashlib
+          from pathlib import Path
+          from fgnews.geo_snapshot import load
+          from fgnews.geonames_audit import index_digest
+          t=Path(os.environ['RUNNER_TEMP']);p=t/'geonames-20261210-ccby4.zip'
+          assert p.stat().st_size<32*1024**2
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==os.environ['ASSET_SHA']
+          m=json.loads(Path('geonames_snapshot.json').read_text());d=t/'restored-geo';d.mkdir()
+          with zipfile.ZipFile(p) as z:
+              names=z.namelist();assert len(names)==5 and set(names)==set(m['datasets'])|{'ATTRIBUTION.txt','geonames_snapshot.json'}
+              assert z.read('geonames_snapshot.json')==Path('geonames_snapshot.json').read_bytes()
+              for name in m['datasets']:(d/name).write_bytes(z.read(name))
+          g=load(d,m)
+          print(json.dumps(dict(release_restored=True,aliases=len(g.index),index_sha256=index_digest(g),official=False)))
+          PY
+  listing:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 58322be6e6f4581868491d13ed3905a479e5d978
+          persist-credentials: false
+      - name: One authorized listing-only request
+        run: timeout --kill-after=5s 45s python3 -m fgnews.listing_probe --authorize LATEST_LISTING_ONLY
