@@ -76,7 +76,7 @@ class Store:
         if not p.exists():
             return None
         c = json.loads(p.read_text(encoding='utf-8'))
-        if c.get('schema_version') != SCHEMA_VERSION or 'epoch' not in c:
+        if not isinstance(c, dict) or c.get('schema_version') != SCHEMA_VERSION or 'epoch' not in c:
             raise ValueError('collector.json has unexpected structure')
         stamp(c['epoch'])
         return c
@@ -99,7 +99,7 @@ class Store:
         if not p.exists():
             return {'schema_version': SCHEMA_VERSION, 'day': day, 'slots': {}}
         d = json.loads(p.read_text(encoding='utf-8'))  # corrupt JSON raises: never silently reset
-        if d.get('schema_version') != SCHEMA_VERSION or d.get('day') != day or not isinstance(d.get('slots'), dict):
+        if not isinstance(d, dict) or d.get('schema_version') != SCHEMA_VERSION or d.get('day') != day or not isinstance(d.get('slots'), dict):
             raise ValueError(f'manifest {p.name} has unexpected structure; refusing to overwrite')
         for s, r in d['slots'].items():
             if not isinstance(r, dict) or r.get('slot') != s or r.get('status') not in STATUSES or day_of(s) != day:
@@ -239,7 +239,10 @@ class Store:
             return 'recorded payload path differs from layout'
         if not p.exists():
             return 'payload missing'
-        data = p.read_bytes()
+        try:
+            data = p.read_bytes()
+        except OSError:
+            return 'payload unreadable'
         if hashlib.sha256(data).hexdigest() != rec['derived_sha256'] or len(data) != rec['derived_bytes']:
             return 'payload checksum or size mismatch'
         try:

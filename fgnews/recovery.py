@@ -68,7 +68,7 @@ def classify(slot: str, rec: dict | None, now: datetime, p: Policy, payload_prob
         for a in reversed(rec.get('attempts') or []):
             if a['outcome'] == 'verified':
                 break
-            trailing += a['outcome'] == 'failed'
+            trailing += a['outcome'] in ('failed', 'provider_missing')
         return 'repair_exhausted' if trailing >= p.max_attempts else 'needs_repair'
     if st == 'review_required':
         return 'review_required'
@@ -137,11 +137,11 @@ def plan_range(store, now: datetime, start: str, end: str, p: Policy = Policy(),
     ep = _epoch(store)
     slots = [s for s in expected(start, end) if not ep or s >= ep]
     states, recs = _states(store, slots, now, p)
-    ok = ('due', 'needs_repair') + (('exhausted',) if retry_exhausted else ())
+    ok = ('due', 'needs_repair') + (('exhausted', 'repair_exhausted', 'provider_gap') if retry_exhausted else ())
     due = [s for s in slots if states[s] in ok]
     chosen = sorted(due)[: p.max_slots]
     return {'range': [start, end], 'expected': len(slots), 'planned': chosen, 'backlog_after_run': len(due) - len(chosen),
-            'repairs_planned': [s for s in chosen if states[s] == 'needs_repair'], 'retry_exhausted': retry_exhausted, 'audit': []}
+            'repairs_planned': [s for s in chosen if states[s] in ('needs_repair', 'repair_exhausted')], 'retry_exhausted': retry_exhausted, 'audit': []}
 
 
 def _ranges(slots: list[str]) -> list[list[str]]:
@@ -195,7 +195,7 @@ def completeness(store, start: str, end: str) -> dict:
     problems = {}
     try:
         recs = store.records(slots)
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         return {'start': start, 'end_exclusive': end, 'expected': len(slots), 'verified': 0, 'complete': False,
                 'missing': {'manifest_invalid': slots}, 'problems': {'manifest': str(e)},
                 'note': 'Incomplete windows are unresolved, never zero-news windows.'}

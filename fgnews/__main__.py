@@ -11,7 +11,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .collector import collect, lines_provider
+from .collector import Lock, collect, lines_provider
 from .monitor import status
 from .recovery import Policy, completeness, inventory
 from .store import Store
@@ -77,16 +77,20 @@ def main(argv=None):
         print(json.dumps({k: res.get(k) for k in ('run_id', 'mode', 'status_counts', 'totals', 'seconds', 'audit', 'fatal_error', 'stopped_for_time_budget')}, indent=1))
         return 1 if res.get('fatal_error') else 0
     if a.cmd == 'status':
-        print(json.dumps(status(a.data, _now(a.now), _policy(a)), indent=1))
+        with Lock(a.data, 'status'):
+            print(json.dumps(status(a.data, _now(a.now), _policy(a)), indent=1))
         return 0
     if a.cmd == 'inventory':
-        inv = inventory(Store(a.data), _now(a.now), _policy(a), check_payloads=a.check_payloads)
+        with Lock(a.data, 'inventory'):
+            inv = inventory(Store(a.data), _now(a.now), _policy(a), check_payloads=a.check_payloads)
         print(json.dumps(inv, indent=1))
-        return 2 if inv.get('terminal_unresolved') or inv.get('needs_repair') or inv.get('never_attempted_ranges') else 0
+        return 2 if not inv.get('epoch') or any(k != 'verified' and n for k,n in inv.get('state_counts', {}).items()) or inv.get('terminal_unresolved') or inv.get('needs_repair') or inv.get('never_attempted_ranges') else 0
     if a.cmd == 'resolve-review':
-        print(json.dumps(Store(a.data).resolve_review(a.slot, a.decision, a.note), indent=1))
+        with Lock(a.data, 'resolve-review'):
+            print(json.dumps(Store(a.data).resolve_review(a.slot, a.decision, a.note), indent=1))
         return 0
-    res = completeness(Store(a.data), a.start, a.end)
+    with Lock(a.data, 'completeness'):
+        res = completeness(Store(a.data), a.start, a.end)
     print(json.dumps(res, indent=1))
     return 0 if res['complete'] else 2
 
