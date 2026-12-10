@@ -10,5 +10,5 @@ Development uses reviewed feature branches and pull requests. No paid APIs or ne
 
 ## Running tests
 - `python3 legacy/v0_5_2/run_legacy_tests.py`: imported V0.5.2 tests. These files are unchanged; see `legacy/v0_5_2/PROVENANCE.md`.
-- `python3 -m unittest discover -s tests`: repository policy and provenance guards.
+- `python3 -m unittest discover -s tests`: repository policy, provenance and collector (fgnews) tests. All use synthetic fixtures; no network.
 - `python3 tools/check_repo_policy.py`: content policy check (no archives, extracts, labels or scheduled workflows).

@@ -1,5 +1,22 @@
 # Changelog
 
+## A1 Stage 2: storage and missed-window recovery (2026-12-10, Agent: Claude, base `3919368`)
+- Added the `fgnews/` package: slot arithmetic, durable atomic store, recovery planner with backoff, provider-gap and completeness reporting, deterministic derived rows, bounded idempotent collector with lock and time budget, monitoring, and a CLI. It reuses the unchanged legacy modules through `legacy_bridge.py`.
+- Added `docs/A1_STORAGE_AND_RECOVERY.md`: guarantees, test map, data-branch vs release-asset comparison with storage estimates, runtime/cost notes, limitations.
+- Added synthetic tests: `tests/test_fgnews_core.py`, `tests/test_fgnews_collector.py`, `tests/fg_fixtures.py`.
+- Fixed during development: attempts are now stamped with the run clock, not the wall clock, so backoff is consistent under replay.
+- No workflow, schedule, live collection or storage choice.
+- Revision for ChatGPT review at `da40130`:
+  - fail-closed completeness and reads (payload checksum, gzip, schema, row count; malformed manifests);
+  - empty or malformed archives rejected (`rows_nonweb` vs `rows_malformed`);
+  - repair-without-overwrite with quarantine;
+  - persistent epoch, unresolved inventory and explicit `recover-range`;
+  - newest-first execution and policy validation;
+  - metadata-only audit of verified slots, with sticky `review_required` and `resolve-review`;
+  - `fcntl` single-writer lock (real two-process test);
+  - interruption tests.
+  - Repository tests: 58 pass on Python 3.11, 3.12 and 3.13.
+
 ## A1 Stage 1: legacy acquisition import (2026-12-10, Agent: Claude, base `c71f430`)
 - Imported 20 V0.5.2 collection files byte-identical into `legacy/v0_5_2/`, with a SHA-256 provenance manifest (`PROVENANCE.json`, `PROVENANCE.md`).
 - Added `legacy/v0_5_2/run_legacy_tests.py`. Result: 35 original tests, 34 passed, 1 skipped (needs frozen blind forms that are excluded from this repository).
