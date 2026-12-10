@@ -1,0 +1,246 @@
+entity_id,name,kind,iso_code,gdelt_codes
+country:AF,Afghanistan,country,AF,AF
+country:AL,Albania,country,AL,AL
+country:AG,Algeria,country,DZ,AG
+country:AN,Andorra,country,AD,AN
+country:AO,Angola,country,AO,AO
+country:AC,Antigua and Barbuda,country,AG,AC
+country:AR,Argentina,country,AR,AR
+country:AM,Armenia,country,AM,AM
+country:AS,Australia,country,AU,AS
+country:AU,Austria,country,AT,AU
+country:AJ,Azerbaijan,country,AZ,AJ
+country:BF,Bahamas,country,BS,BF
+country:BA,Bahrain,country,BH,BA
+country:BG,Bangladesh,country,BD,BG
+country:BB,Barbados,country,BB,BB
+country:BO,Belarus,country,BY,BO
+country:BE,Belgium,country,BE,BE
+country:BH,Belize,country,BZ,BH
+country:BN,Benin,country,BJ,BN
+country:BT,Bhutan,country,BT,BT
+country:BL,Bolivia,country,BO,BL
+country:BK,Bosnia and Herzegovina,country,BA,BK
+country:BC,Botswana,country,BW,BC
+country:BR,Brazil,country,BR,BR
+country:BX,Brunei,country,BN,BX
+country:BU,Bulgaria,country,BG,BU
+country:UV,Burkina Faso,country,BF,UV
+country:BY,Burundi,country,BI,BY
+country:CV,Cabo Verde,country,CV,CV
+country:CB,Cambodia,country,KH,CB
+country:CM,Cameroon,country,CM,CM
+country:CA,Canada,country,CA,CA
+country:CT,Central African Republic,country,CF,CT
+country:CD,Chad,country,TD,CD
+country:CI,Chile,country,CL,CI
+country:CH,China,country,CN,CH
+country:CO,Colombia,country,CO,CO
+country:CN,Comoros,country,KM,CN
+country:CS,Costa Rica,country,CR,CS
+country:HR,Croatia,country,HR,HR
+country:CU,Cuba,country,CU,CU
+country:CY,Cyprus,country,CY,CY
+country:EZ,Czechia,country,CZ,EZ
+country:IV,Côte d’Ivoire,country,CI,IV
+country:CG,Democratic Republic of the Congo,country,CD,CG
+country:DA,Denmark,country,DK,DA
+country:DJ,Djibouti,country,DJ,DJ
+country:DO,Dominica,country,DM,DO
+country:DR,Dominican Republic,country,DO,DR
+country:EC,Ecuador,country,EC,EC
+country:EG,Egypt,country,EG,EG
+country:ES,El Salvador,country,SV,ES
+country:EK,Equatorial Guinea,country,GQ,EK
+country:ER,Eritrea,country,ER,ER
+country:EN,Estonia,country,EE,EN
+country:WZ,Eswatini,country,SZ,WZ
+country:ET,Ethiopia,country,ET,ET
+country:FJ,Fiji,country,FJ,FJ
+country:FI,Finland,country,FI,FI
+country:FR,France,country,FR,FR
+country:GB,Gabon,country,GA,GB
+country:GA,Gambia,country,GM,GA
+country:GG,Georgia,country,GE,GG
+country:GM,Germany,country,DE,GM
+country:GH,Ghana,country,GH,GH
+country:GR,Greece,country,GR,GR
+country:GJ,Grenada,country,GD,GJ
+country:GT,Guatemala,country,GT,GT
+country:GV,Guinea,country,GN,GV
+country:PU,Guinea-Bissau,country,GW,PU
+country:GY,Guyana,country,GY,GY
+country:HA,Haiti,country,HT,HA
+country:VT,Holy See (Vatican City),country,VA,VT
+country:HO,Honduras,country,HN,HO
+country:HU,Hungary,country,HU,HU
+country:IC,Iceland,country,IS,IC
+country:IN,India,country,IN,IN
+country:ID,Indonesia,country,ID,ID
+country:IR,Iran,country,IR,IR
+country:IZ,Iraq,country,IQ,IZ
+country:EI,Ireland,country,IE,EI
+country:IS,Israel,country,IL,IS
+country:IT,Italy,country,IT,IT
+country:JM,Jamaica,country,JM,JM
+country:JA,Japan,country,JP,JA
+country:JO,Jordan,country,JO,JO
+country:KZ,Kazakhstan,country,KZ,KZ
+country:KE,Kenya,country,KE,KE
+country:KR,Kiribati,country,KI,KR
+country:KU,Kuwait,country,KW,KU
+country:KG,Kyrgyzstan,country,KG,KG
+country:LA,Laos,country,LA,LA
+country:LG,Latvia,country,LV,LG
+country:LE,Lebanon,country,LB,LE
+country:LT,Lesotho,country,LS,LT
+country:LI,Liberia,country,LR,LI
+country:LY,Libya,country,LY,LY
+country:LS,Liechtenstein,country,LI,LS
+country:LH,Lithuania,country,LT,LH
+country:LU,Luxembourg,country,LU,LU
+country:MA,Madagascar,country,MG,MA
+country:MI,Malawi,country,MW,MI
+country:MY,Malaysia,country,MY,MY
+country:MV,Maldives,country,MV,MV
+country:ML,Mali,country,ML,ML
+country:MT,Malta,country,MT,MT
+country:RM,Marshall Islands,country,MH,RM
+country:MR,Mauritania,country,MR,MR
+country:MP,Mauritius,country,MU,MP
+country:MX,Mexico,country,MX,MX
+country:FM,Micronesia,country,FM,FM
+country:MD,Moldova,country,MD,MD
+country:MN,Monaco,country,MC,MN
+country:MG,Mongolia,country,MN,MG
+country:MJ,Montenegro,country,ME,MJ
+country:MO,Morocco,country,MA,MO
+country:MZ,Mozambique,country,MZ,MZ
+country:BM,Myanmar,country,MM,BM
+country:WA,Namibia,country,NA,WA
+country:NR,Nauru,country,NR,NR
+country:NP,Nepal,country,NP,NP
+country:NL,Netherlands,country,NL,NL
+country:NZ,New Zealand,country,NZ,NZ
+country:NU,Nicaragua,country,NI,NU
+country:NG,Niger,country,NE,NG
+country:NI,Nigeria,country,NG,NI
+country:KN,North Korea,country,KP,KN
+country:MK,North Macedonia,country,MK,MK
+country:NO,Norway,country,NO,NO
+country:MU,Oman,country,OM,MU
+country:PK,Pakistan,country,PK,PK
+country:PS,Palau,country,PW,PS
+country:PALESTINE,Palestine,country,PS,WE|GZ
+country:PM,Panama,country,PA,PM
+country:PP,Papua New Guinea,country,PG,PP
+country:PA,Paraguay,country,PY,PA
+country:PE,Peru,country,PE,PE
+country:RP,Philippines,country,PH,RP
+country:PL,Poland,country,PL,PL
+country:PO,Portugal,country,PT,PO
+country:QA,Qatar,country,QA,QA
+country:CF,Republic of the Congo,country,CG,CF
+country:RO,Romania,country,RO,RO
+country:RS,Russia,country,RU,RS
+country:RW,Rwanda,country,RW,RW
+country:SC,Saint Kitts and Nevis,country,KN,SC
+country:ST,Saint Lucia,country,LC,ST
+country:VC,Saint Vincent and the Grenadines,country,VC,VC
+country:WS,Samoa,country,WS,WS
+country:SM,San Marino,country,SM,SM
+country:TP,Sao Tome and Principe,country,ST,TP
+country:SA,Saudi Arabia,country,SA,SA
+country:SG,Senegal,country,SN,SG
+country:RI,Serbia,country,RS,RI
+country:SE,Seychelles,country,SC,SE
+country:SL,Sierra Leone,country,SL,SL
+country:SN,Singapore,country,SG,SN
+country:LO,Slovakia,country,SK,LO
+country:SI,Slovenia,country,SI,SI
+country:BP,Solomon Islands,country,SB,BP
+country:SO,Somalia,country,SO,SO
+country:SF,South Africa,country,ZA,SF
+country:KS,South Korea,country,KR,KS
+country:OD,South Sudan,country,SS,OD
+country:SP,Spain,country,ES,SP
+country:CE,Sri Lanka,country,LK,CE
+country:SU,Sudan,country,SD,SU
+country:NS,Suriname,country,SR,NS
+country:SW,Sweden,country,SE,SW
+country:SZ,Switzerland,country,CH,SZ
+country:SY,Syria,country,SY,SY
+country:TI,Tajikistan,country,TJ,TI
+country:TZ,Tanzania,country,TZ,TZ
+country:TH,Thailand,country,TH,TH
+country:TT,Timor-Leste,country,TL,TT
+country:TO,Togo,country,TG,TO
+country:TN,Tonga,country,TO,TN
+country:TD,Trinidad and Tobago,country,TT,TD
+country:TS,Tunisia,country,TN,TS
+country:TX,Turkmenistan,country,TM,TX
+country:TV,Tuvalu,country,TV,TV
+country:TU,Türkiye,country,TR,TU
+country:UG,Uganda,country,UG,UG
+country:UP,Ukraine,country,UA,UP
+country:AE,United Arab Emirates,country,AE,AE
+country:UK,United Kingdom,country,GB,UK
+country:US,United States,country,US,US
+country:UY,Uruguay,country,UY,UY
+country:UZ,Uzbekistan,country,UZ,UZ
+country:NH,Vanuatu,country,VU,NH
+country:VE,Venezuela,country,VE,VE
+country:VM,Vietnam,country,VN,VM
+country:YM,Yemen,country,YE,YM
+country:ZA,Zambia,country,ZM,ZA
+country:ZI,Zimbabwe,country,ZW,ZI
+state:US-AL,Alabama,state,US-AL,US-AL
+state:US-AK,Alaska,state,US-AK,US-AK
+state:US-AZ,Arizona,state,US-AZ,US-AZ
+state:US-AR,Arkansas,state,US-AR,US-AR
+state:US-CA,California,state,US-CA,US-CA
+state:US-CO,Colorado,state,US-CO,US-CO
+state:US-CT,Connecticut,state,US-CT,US-CT
+state:US-DE,Delaware,state,US-DE,US-DE
+state:US-FL,Florida,state,US-FL,US-FL
+state:US-GA,Georgia,state,US-GA,US-GA
+state:US-HI,Hawaii,state,US-HI,US-HI
+state:US-ID,Idaho,state,US-ID,US-ID
+state:US-IL,Illinois,state,US-IL,US-IL
+state:US-IN,Indiana,state,US-IN,US-IN
+state:US-IA,Iowa,state,US-IA,US-IA
+state:US-KS,Kansas,state,US-KS,US-KS
+state:US-KY,Kentucky,state,US-KY,US-KY
+state:US-LA,Louisiana,state,US-LA,US-LA
+state:US-ME,Maine,state,US-ME,US-ME
+state:US-MD,Maryland,state,US-MD,US-MD
+state:US-MA,Massachusetts,state,US-MA,US-MA
+state:US-MI,Michigan,state,US-MI,US-MI
+state:US-MN,Minnesota,state,US-MN,US-MN
+state:US-MS,Mississippi,state,US-MS,US-MS
+state:US-MO,Missouri,state,US-MO,US-MO
+state:US-MT,Montana,state,US-MT,US-MT
+state:US-NE,Nebraska,state,US-NE,US-NE
+state:US-NV,Nevada,state,US-NV,US-NV
+state:US-NH,New Hampshire,state,US-NH,US-NH
+state:US-NJ,New Jersey,state,US-NJ,US-NJ
+state:US-NM,New Mexico,state,US-NM,US-NM
+state:US-NY,New York,state,US-NY,US-NY
+state:US-NC,North Carolina,state,US-NC,US-NC
+state:US-ND,North Dakota,state,US-ND,US-ND
+state:US-OH,Ohio,state,US-OH,US-OH
+state:US-OK,Oklahoma,state,US-OK,US-OK
+state:US-OR,Oregon,state,US-OR,US-OR
+state:US-PA,Pennsylvania,state,US-PA,US-PA
+state:US-RI,Rhode Island,state,US-RI,US-RI
+state:US-SC,South Carolina,state,US-SC,US-SC
+state:US-SD,South Dakota,state,US-SD,US-SD
+state:US-TN,Tennessee,state,US-TN,US-TN
+state:US-TX,Texas,state,US-TX,US-TX
+state:US-UT,Utah,state,US-UT,US-UT
+state:US-VT,Vermont,state,US-VT,US-VT
+state:US-VA,Virginia,state,US-VA,US-VA
+state:US-WA,Washington,state,US-WA,US-WA
+state:US-WV,West Virginia,state,US-WV,US-WV
+state:US-WI,Wisconsin,state,US-WI,US-WI
+state:US-WY,Wyoming,state,US-WY,US-WY
