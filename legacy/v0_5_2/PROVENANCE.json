@@ -1,0 +1,27 @@
+{
+ "source_package": "Fantasy_Geopolitics_v0.5.2.zip (ChatGPT-authored offline release, 2026-12-10)",
+ "source_package_sha256": "b8a427b9ffc84bf5ef75068a2081b23089cf30bd1f944605ac484451bfd6f927",
+ "copied_unchanged": true,
+ "files": {
+  "acquire.py": "23ad173bd91168e8961eeb1a94767e30c4443cffb86a4fa8bb595a6f52dd3d30",
+  "engine.py": "32c44408a307d88da0c722275abd95e80cf9be6b150ccd2834cb680cb9c9258f",
+  "entities.csv": "0a2bebc8675380e6201ef747cb31962954ce95d5452c9bb22496e96808ba7028",
+  "geo_audit.py": "ac4f4b9451c888e1abbf5d8fd3353b38d22443015997917ef37aca15ab7e8737",
+  "optional_entities.py": "4709e3bbd099c891dfd5a18a4c95e70e6f5874a184d1b5ea416011d16b9224ab",
+  "registry.py": "8a2be4c53c5944536ed686269a2071cfab359e120479c14ec8e8c7750a8139eb",
+  "relevance.py": "26f662a9288939a72a4999333c1b8f1dee2af6bba31e02157fefd99926300138",
+  "test_acquire.py": "cec24c5509b1b69cb5c68930a44ce99b291c31e3d67d0ac3e9e431887dd78e84",
+  "test_engine.py": "a5280f5e28a83dc1cf5545cab187b3345241b91f59711205c70cff3ad7734a54",
+  "test_freshness.py": "680292cc32dd30bd02307656edcd80eece28b06728cae1fed45ef1ffcf8b5e7b",
+  "test_geo_audit.py": "a77c998005de5a36061c5e0a05fa1eb39c22eec38ef204ecd14b42bde5c16cfc",
+  "test_optional_entities.py": "6dd36356f34df10d7c532deb639975b6ee87ff40ae8b169ed92f2aa9b77dbe7e",
+  "test_recovery.py": "e84216c657dcbbcff2c35c74170356c9c2be3e911037895697b6383bc5fddc9e",
+  "test_relevance.py": "2539607c02f52a0ef0a19930e3ed1da3d7d799352d6cc973109b7a17a80812bc",
+  "validation/batch.py": "f01b355b503e295140363eb76f459203ee6689d54e5d0a6ddeaa1bae88efd4fe",
+  "validation/deadline.py": "0633d1684a4646ccc9379995ebd8dbbc7718b10510b6683f2499e86d6a87caa9",
+  "validation/extraction.py": "f3d27e00892034905680f2dd963f5b836dcdd03a1b18dca3900c8e5cee3a62e0",
+  "validation/freshness.py": "9f2c2df38092e264beaa368929be800178bed0d698843a626cd7e34472a27699",
+  "validation/pilot.py": "d58f1d025bc143ff560f34502e3f034e829e0dd16dc7e14bca7337817bcadf72",
+  "verify_live.py": "691fb5198a70d4487a42af5f9b749f40b8dfeaf8feb45ada7ca36962ffc82a88"
+ }
+}

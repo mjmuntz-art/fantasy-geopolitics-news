@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Fantasy Geopolitics: never commit raw evidence, archives, databases or publisher text
+raw/
+holdout*/
+batch_output/
+pilot_output/
+evidence/
+*.gkg.csv.zip
+*.export.CSV.zip
+*.mentions.CSV.zip
+*.sqlite
+*.sqlite3
+acquisition_report.json
