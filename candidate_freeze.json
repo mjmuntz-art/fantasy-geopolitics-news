@@ -2,15 +2,17 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "8dee26a6c9c12716977357cbc8016e0a0bd20084",
+  "base_commit": "be267d2d896c65716e7baf4b837bd9020a632738",
   "pipeline": "pipeline-research-v1",
   "files": {
     "docs/A1_3F1_EXECUTION_PROTOCOL.md": "cf54b8edb86432605560650ab12d985f705136ea",
     "docs/A1_3F2_REHEARSAL.md": "27d6108f26768da8cdb9faaaba45f270c4771259",
+    "docs/A1_3F3_INTEGRATION.md": "583ffc068f62a378dd8323f98e3106d3144c3819",
     "docs/qualification_start_receipt_template.json": "843d1c17443e95ef80b6dd4d05b7d6dfefd9db3b",
     "docs/stage4a7_source_sample.json": "8948d3007f9fbdc1964b904493bd2fbb33e2230a",
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
     "fgnews/__main__.py": "38912f36c75cc8b48f5951db213770e596f54600",
+    "fgnews/budget_replay.py": "4fef9b44c5769b5da648add72b7571daa411d1ba",
     "fgnews/candidate_window.py": "83ffc7f33b8ce8df9422306979aadad394b0bc38",
     "fgnews/catalog.py": "5cba5daba06ce58bb24d416aad47db2f5c6fdb5b",
     "fgnews/checkpoint.py": "f6cf9c85a1f2d289ece94c7b0aaed66506160991",
@@ -34,6 +36,7 @@
     "fgnews/optimization.py": "fb0788482809ba3b88dd77ce775fc7d247b5a85e",
     "fgnews/pilot.py": "e57b8296fb6234e9e25808b7007e94c79b9e9f71",
     "fgnews/pipeline.py": "f9c9574be7e2049322dfd6ab828522d02ac6f5d9",
+    "fgnews/provisional_score.py": "f7fba022a40dea0b0ade26825846b10ab633c9c5",
     "fgnews/publication.py": "b16c898d0d810be7d8f61ebf7b3e88af51c8fe31",
     "fgnews/publisher_extract.py": "45bfaff64f72a585e7f241e05dcf3c12b94ca39a",
     "fgnews/publisher_journal.py": "beae9bda8ffd4e9be6a8b80ad5878cec753a6502",
@@ -53,7 +56,7 @@
     "fgnews/topic_candidate.py": "cfbfaa4ba9448e3ab1d468eebdf323c34375c986",
     "fgnews/train_candidate.py": "76052673b53162e7479b6fbd49b4ab7663408a35",
     "fgnews/verification_replay.py": "d29ba6d3cb3419bf1703f41e62f766fd5a62d240",
-    "fgnews/verification.py": "c06721b8497b339f8329588d1daceefcc4176529",
+    "fgnews/verification.py": "ce4a1692d9ab53dd3d7da1b5f9645146920104c6",
     "geonames_snapshot.json": "f83d6aed761af6744eced69dbeadc4e0ca978a05",
     "legacy/v0_5_2/acquire.py": "8c35f42c1c7628828f59677e069ff8b8f6286324",
     "legacy/v0_5_2/engine.py": "521957a6dd25c389450e8466a7538b9417a43e2b",
@@ -98,7 +101,7 @@
     }
   },
   "blockers": [
-    "3F.2 offline packet rehearsal; actual independent review, approved custody and fresh sample pending",
-    "actual budgeted retrieval replay and top-K coverage, novelty, security, durable private state and operational qualification pending"
+    "3F.3 offline retrieval budget and proposed synthetic scoring contract; actual independent qualification and approved scoring policy pending",
+    "durable private evidence custody, representative access, novelty and security review, actual operational qualification pending"
   ]
 }

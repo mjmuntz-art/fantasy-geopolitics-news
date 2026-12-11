@@ -101,7 +101,9 @@ def run(queue, fetch, *, budget, host_cap=4, per_pair=2, gazetteer=None):
                 if not isinstance(source,dict):source={'status':'invalid_response'}
                 cache[k]=source;attempts.append(dict(rid=r['rid'],url=r['url'],status=source.get('status','unknown')))
             last=inspect(r,e,cache[k],geo)
-            if last.get('sha256'):break
+            if last.get('sha256'):
+                last['evidence_record']=dict(slot=r['slot'],rid=r['rid'],url=r['url'])
+                break
         served[e]+=bool(tried)
         results.append(dict(story_id=sid,entity=e,attempted=bool(tried),tried=len(tried),**last))
     return dict(version=VERSION,official=False,budget=budget,attempts=attempts,results=results)
