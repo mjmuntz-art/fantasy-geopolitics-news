@@ -26,6 +26,13 @@ class Publisher:
             rules=self.robots[host];source['robots_sha256']=sha256(rules).hexdigest()
             delay=robots_policy(rules,path)
             data=self.net.get(url,'article',delay)
+            source['html_sha256']=sha256(data).hexdigest()
+            try:
+                strict=extract(data,adaptive=False)
+                source['strict_extract_status']='candidate_text_needs_review'
+                source['strict_extract_chars']=strict['extract_chars']
+            except Refused as e:
+                source['strict_extract_status']=str(e);source['strict_extract_chars']=0
             source.update(extract(data),status='candidate_text_needs_review')
         except Refused as e:source['status']=str(e)
         except (OSError,ValueError,RuntimeError):source['status']='retrieval_error'

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from .gazetteer import Gazetteer, POOL, tokens
 from .classification import classify, PATTERNS, EXCLUDE, STALE
 from .legacy_bridge import acquire, engine
+from .publication import publication
 
 VERSION = 'verification-v1'
 
@@ -49,19 +50,11 @@ def inspect(record, entity, source, geo):
     except (ValueError,TypeError,KeyError,AttributeError):return dict(state='insufficient_evidence',reason='invalid_retrieval_time')
     observed=acquire.stamp(record['slot'])
     if checked<observed:return dict(state='insufficient_evidence',reason='retrieved_before_observation')
-    pub=set();bad=False
     fresh=source.get('freshness',{})
     evidence=fresh.get('evidence',[]) if isinstance(fresh,dict) else None
     if not isinstance(evidence,list) or len(evidence)>64:return dict(state='insufficient_evidence',reason='invalid_date_metadata')
-    for e in evidence:
-        if not isinstance(e,dict):bad=True;continue
-        if e.get('kind')!='publication':continue
-        try:pub.add(aware(e['value']))
-        except (ValueError,TypeError,KeyError,AttributeError):bad=True
-    freshness='unknown_or_conflicting'
-    if len(pub)==1 and not bad:
-        p=next(iter(pub))
-        freshness='recent_publication_signal' if observed-timedelta(days=7)<=p<=observed+timedelta(minutes=15) else 'outside_observation_range'
+    timing=publication(evidence,record['url'],observed,checked)
+    freshness=timing['legacy']
     lead=' '.join(tokens(body[:1800])); topics=sorted(k for k,p in PATTERNS.items() if p.search(lead))
     mentions=geo.recognize(body[:12000],[entity]); count=sum(m['status']=='corroborated_mention' and entity in m['corroborated'] for m in mentions)
     # Test explicit role in individual sentences rather than prominence alone.
@@ -72,7 +65,7 @@ def inspect(record, entity, source, geo):
         role |= any(x['entity']==entity and x['status']=='provisional' for x in d['decisions'])
     conflict=bool(EXCLUDE.search(lead) or STALE.search(lead))
     signal=bool(topics and count and role and not conflict)
-    return dict(state='insufficient_evidence',reason='content_needs_review',sha256=expected,checked_at=checked.isoformat(),freshness=freshness,topics=topics,mention_count=count,role_signal=signal,conflict=conflict)
+    return dict(state='insufficient_evidence',reason='content_needs_review',sha256=expected,checked_at=checked.isoformat(),freshness=freshness,publication_diagnostics=timing,extraction_method=source.get('extraction_method','legacy_or_unknown'),topics=topics,mention_count=count,role_signal=signal,conflict=conflict)
 
 
 def run(queue, fetch, *, budget, host_cap=4, per_pair=2, gazetteer=None):

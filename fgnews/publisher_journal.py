@@ -39,7 +39,7 @@ class Journal:
             self.db.execute('UPDATE attempts SET outcome=?,http=?,charged=? WHERE id=? AND run=? AND outcome=?',(outcome,http,charged,attempt,self.run_id,'reserved'))
     def record(self,r,source):
         # Only allowlisted metadata. Extract body is used transiently in memory.
-        fields=('status','sha256','checked_at','freshness','extract_chars','html_sha256','policy_id','robots_sha256')
+        fields=('status','sha256','checked_at','freshness','extract_chars','html_sha256','policy_id','robots_sha256','extraction_method','extractor_version','paragraph_count','duplicate_paragraphs_removed','quality','strict_extract_status','strict_extract_chars')
         obj={k:source[k] for k in fields if k in source}
         obj.update(official=False,record_id=r['rid'],url=r['url'],slot=r['slot'])
         data=json.dumps(obj,sort_keys=True,separators=(',',':'),allow_nan=False)
