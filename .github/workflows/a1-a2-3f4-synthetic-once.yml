@@ -1,0 +1,30 @@
+name: A1 A2 synthetic season interchange only
+on:
+  push:
+    branches: [chatgpt/a1-a2-3f4-synthetic-once-20261210]
+    paths: [.github/workflows/a1-a2-3f4-synthetic-once.yml]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f9e8cd1f0411e28e36307095f7dbb4cf6120ba22
+          persist-credentials: false
+      - name: Offline regression and synthetic fixture export
+        run: |
+          test "$(git rev-parse HEAD)" = "f9e8cd1f0411e28e36307095f7dbb4cf6120ba22"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m fgnews.synthetic_season "$RUNNER_TEMP/season.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-season-packets
+          path: ${{ runner.temp }}/season.json
+          retention-days: 1
+          if-no-files-found: error
