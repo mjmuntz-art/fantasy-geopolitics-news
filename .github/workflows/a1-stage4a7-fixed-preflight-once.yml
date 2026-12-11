@@ -1,0 +1,87 @@
+name: A1 Stage 4A.7 one-time diverse official source pilot
+on:
+  push:
+    branches: [chatgpt/a1-stage4a7-fixed-preflight-once-20261210]
+    paths: [.github/workflows/a1-stage4a7-fixed-preflight-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: a1-publisher-smoke-once
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Save public encryption certificate and check tested runtime
+        run: |
+          cp docs/stage4a7_ephemeral_public.pem "$RUNNER_TEMP/pilot-public.pem"
+          git checkout --detach 6e316f49b97cded1231dd1faf7ff197db393b7a6
+          test "$(git rev-parse HEAD)" = "6e316f49b97cded1231dd1faf7ff197db393b7a6"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+      - name: Obtain exact licensed geographic release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download geonames-20261210-ccby4 --repo mjmuntz-art/fantasy-geopolitics-news --pattern geonames-20261210-ccby4.zip --dir "$RUNNER_TEMP"
+      - name: One bounded pilot, report only; encrypted private-model inputs
+        run: |
+          timeout --kill-after=5s 150s python3 - <<'PY'
+          import hashlib,json,os,subprocess,tempfile,zipfile
+          from datetime import datetime,timezone
+          from pathlib import Path
+          from fgnews.geo_snapshot import load
+          from fgnews.geonames_audit import index_digest
+          from fgnews.publisher import Publisher
+          from fgnews.publisher_transport import Transport
+          from fgnews.publisher_journal import Journal
+          from fgnews.pilot import evaluate
+          t=Path(os.environ['RUNNER_TEMP'])
+          m=json.loads(Path('geonames_snapshot.json').read_text())
+          p=t/'geonames-20261210-ccby4.zip'
+          assert p.stat().st_size<32*1024**2
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='d0e99e75e712c1b0964a24c02996301123840dbb19ea0d988c7dd560e7d9a04a'
+          with tempfile.TemporaryDirectory() as temp:
+              d=Path(temp);gd=d/'geo';gd.mkdir()
+              with zipfile.ZipFile(p) as z:
+                  assert set(z.namelist())==set(m['datasets'])|{'ATTRIBUTION.txt','geonames_snapshot.json'}
+                  for name in m['datasets']:(gd/name).write_bytes(z.read(name))
+              g=load(gd,m)
+              sample=json.loads(Path('docs/stage4a7_source_sample.json').read_text())
+              now=datetime.now(timezone.utc)
+              slot=now.replace(minute=now.minute//15*15,second=0,microsecond=0).strftime('%Y%m%d%H%M%S')
+              j=Journal(d/'private'/'pilot.sqlite','stage4a7-once')
+              try:
+                  pub=Publisher(Transport(j,request_limit=9,host_limit=3,byte_limit=8*1024**2,seconds=120),{a['url']:a['policy'] for a in sample})
+                  report,packet=evaluate(sample,pub,g,slot)
+                  report['requests']=j.stats()
+                  report['geo_sha256']=index_digest(g)
+                  report['model_sha256']='7b9d3b76e1900eeca607b252d20db5011dde7e64be48c363d5ee97a68d8b9660'
+                  assert report['requests']['requests']<=9 and report['official'] is False
+                  report['encrypted_features']=len(packet['features'])
+                  for a in sample:
+                      saved=j.lookup(dict(rid=a['id'],url=a['url']))
+                      assert saved is not None and 'body' not in saved
+              finally:j.close()
+              out=t/'pilot-out';out.mkdir()
+              report_bytes=json.dumps(report,sort_keys=True).encode()
+              (out/'report.json').write_bytes(report_bytes)
+              packet['report_sha256']=hashlib.sha256(report_bytes).hexdigest()
+              encrypted=subprocess.run(['openssl','cms','-encrypt','-binary','-aes-256-gcm','-outform','DER',str(t/'pilot-public.pem')],input=json.dumps(packet,sort_keys=True).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True).stdout
+              (out/'features.der').write_bytes(encrypted)
+              print(report_bytes.decode())
+              print('encrypted_packet_sha256='+hashlib.sha256(encrypted).hexdigest())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stage4a7-encrypted-features
+          path: ${{ runner.temp }}/pilot-out/
+          retention-days: 1
+          if-no-files-found: error
