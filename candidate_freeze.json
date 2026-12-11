@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "c330f2fdc826373e5ac9facdc64b22472ac4bdbb",
+  "base_commit": "6e316f49b97cded1231dd1faf7ff197db393b7a6",
   "pipeline": "pipeline-research-v1",
   "files": {
     "docs/stage4a7_source_sample.json": "8948d3007f9fbdc1964b904493bd2fbb33e2230a",
@@ -18,6 +18,7 @@
     "fgnews/collector.py": "914ab482cbbeaf475bd467691b45addc0c521f7d",
     "fgnews/derive.py": "aaecce3c9c49d6f9f2e53a5d5f7527a517befa1c",
     "fgnews/gazetteer.py": "84fad063dc71f9ee842508f47c256a17ab926a6e",
+    "fgnews/geo_authority.py": "506e788b0b754485d9c7c590e4174d78a3cd3b27",
     "fgnews/geo_snapshot.py": "8d3f9dba1fa0f911bdaa9e617f691f6700f81575",
     "fgnews/geonames_audit.py": "a91a3661319a6a5afc12053cfc289268f8e9423b",
     "fgnews/legacy_bridge.py": "587c5b22978a9825bd04b660eacbb322fe2cc18d",
@@ -90,8 +91,8 @@
     }
   },
   "blockers": [
-    "fitted private statistical candidate reproduced; original role and expanded geography qualification pending",
-    "publisher extraction pilot and security review pending",
-    "no approved durable private evidence backend or operational qualification"
+    "geographic authority challenger underperformed curated baseline; independent role comparison and original role reproduction pending",
+    "independent qualification protocol proposed, not approved or executed",
+    "publisher access/extraction, security review, durable private data and operational qualification pending"
   ]
 }
