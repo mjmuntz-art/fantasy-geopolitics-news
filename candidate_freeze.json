@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "6e316f49b97cded1231dd1faf7ff197db393b7a6",
+  "base_commit": "487d8ad0d30a2464ad013cfe73c6dc3494f19ad0",
   "pipeline": "pipeline-research-v1",
   "files": {
     "docs/stage4a7_source_sample.json": "8948d3007f9fbdc1964b904493bd2fbb33e2230a",
@@ -37,6 +37,7 @@
     "fgnews/publisher_transport.py": "0e60cc0ac7e4016276c524b4655879f5355850bf",
     "fgnews/publisher.py": "961ae2f3da247551b6083981d9cf8c0975ed419e",
     "fgnews/recovery.py": "790a72ba3c60369a742e5c7ee3cffcd2dc7fe254",
+    "fgnews/reproduced_role.py": "3fa9cd4d90f37b9dd14ec5ad3a980adabc54031c",
     "fgnews/schema.py": "6a85b11b393265dd90f41abf12c654d0be14f7ca",
     "fgnews/screen.py": "fd1bbe76b6de9ff63ad2b11ed01d08550ef0c5c3",
     "fgnews/slots.py": "11aea4f5e6d7ab5c1876e57634dca90c82ad903c",
@@ -70,6 +71,7 @@
     "legacy/v0_5_2/validation/freshness.py": "dbf62e2748a87396086b100d0583becd6efada37",
     "legacy/v0_5_2/validation/pilot.py": "897bf3eff35467f2a5ed30a380ad48f6db654596",
     "legacy/v0_5_2/verify_live.py": "a1dcf19b563a805e5c34cc7b5305ac9abeeaa779",
+    "qualification_candidate_plan.json": "647c51fc2b125b1a03cdbcfbd809cfd38469ef32",
     "statistical_candidate_freeze.json": "836cf1be11dd00693c48588406060c49e54d3bd9"
   },
   "research_defaults": {
@@ -91,8 +93,8 @@
     }
   },
   "blockers": [
-    "geographic authority challenger underperformed curated baseline; independent role comparison and original role reproduction pending",
-    "independent qualification protocol proposed, not approved or executed",
-    "publisher access/extraction, security review, durable private data and operational qualification pending"
+    "original role reproduced and primary nominated; actual pinned model/alias artifact custody and independent qualification pending",
+    "owner approval of scoring contract, sampling criteria and independent reviewers pending",
+    "publisher extraction and novelty validation, independent security review, durable private storage and operational qualification pending"
   ]
 }
