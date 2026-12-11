@@ -1,0 +1,25 @@
+name: A1 4A.9 pinned public dependency transfer
+on:
+  push:
+    branches: [chatgpt/a1-stage4a9-dependency-once-20261210]
+    paths: [.github/workflows/a1-stage4a9-dependency.yml]
+permissions:
+  contents: read
+jobs:
+  wheel:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Download only hash-pinned public wheel; no install
+        run: |
+          printf '%s\n' 'geonamescache==3.0.2 --hash=sha256:b830e8942f2d58c7e68782dcf4dff2ffe8c4104a35ee881ed1ad4023cefcdba4' > "$RUNNER_TEMP/requirements.txt"
+          python3 -m pip download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --require-hashes --timeout 15 --retries 0 -r "$RUNNER_TEMP/requirements.txt" -d "$RUNNER_TEMP/wheel"
+          sha256sum "$RUNNER_TEMP/wheel/"*.whl
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: geonamescache-3.0.2-public-wheel
+          path: ${{ runner.temp }}/wheel/*.whl
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
