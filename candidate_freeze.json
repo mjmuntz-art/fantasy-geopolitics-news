@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "debf006ea04ff5b20d2912ff04f1e67cd424b97a",
+  "base_commit": "cc8eb968ee8a7b45783b1fb75c622a5073c352ed",
   "pipeline": "pipeline-research-v1",
   "files": {
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
@@ -23,6 +23,7 @@
     "fgnews/limits.py": "022042d65b378c2980ec87843c8f517532158538",
     "fgnews/listing_cache.py": "8d147f507e672a64a0fd77ad39a559a551f2e69c",
     "fgnews/listing_probe.py": "b7f7737bbc437f7c9f2c8bbb3eef58eb7559479c",
+    "fgnews/model_candidate.py": "dc7d63d295205a3581b2295c77b9879f325a4c85",
     "fgnews/monitor.py": "26bd668f111b9cc9c41408b57f14b2d531204994",
     "fgnews/optimization_replay.py": "f82a2ec3da829aafcd2c0a8f134a41864495d977",
     "fgnews/optimization.py": "fb0788482809ba3b88dd77ce775fc7d247b5a85e",
@@ -40,6 +41,8 @@
     "fgnews/stories.py": "137de4270e6bdc9d3093a44c4af9588a1e777815",
     "fgnews/story_index.py": "de6d16d93165a30c24937d5bef15cd2a927eb4d5",
     "fgnews/story_replay.py": "2b7f20a313d0a73b3d53c6c8b4dea2479de2754b",
+    "fgnews/topic_candidate.py": "cfbfaa4ba9448e3ab1d468eebdf323c34375c986",
+    "fgnews/train_candidate.py": "76052673b53162e7479b6fbd49b4ab7663408a35",
     "fgnews/verification_replay.py": "d29ba6d3cb3419bf1703f41e62f766fd5a62d240",
     "fgnews/verification.py": "c06721b8497b339f8329588d1daceefcc4176529",
     "geonames_snapshot.json": "f83d6aed761af6744eced69dbeadc4e0ca978a05",
@@ -63,7 +66,8 @@
     "legacy/v0_5_2/validation/extraction.py": "25d697de6201cd39d2edb7c457b47ad8161edf0a",
     "legacy/v0_5_2/validation/freshness.py": "dbf62e2748a87396086b100d0583becd6efada37",
     "legacy/v0_5_2/validation/pilot.py": "897bf3eff35467f2a5ed30a380ad48f6db654596",
-    "legacy/v0_5_2/verify_live.py": "a1dcf19b563a805e5c34cc7b5305ac9abeeaa779"
+    "legacy/v0_5_2/verify_live.py": "a1dcf19b563a805e5c34cc7b5305ac9abeeaa779",
+    "statistical_candidate_freeze.json": "836cf1be11dd00693c48588406060c49e54d3bd9"
   },
   "research_defaults": {
     "retrieval_strategy": "coverage",
@@ -84,8 +88,8 @@
     }
   },
   "blockers": [
-    "GeoNames preserved and opt-in runtime validated; no independent geography qualification",
-    "no fitted statistical model or dependency/training freeze",
-    "publisher transport pilot and independent safety review pending; no approved durable private evidence backend or operational qualification"
+    "fitted private statistical candidate reproduced; original role and expanded geography qualification pending",
+    "publisher extraction pilot and security review pending",
+    "no approved durable private evidence backend or operational qualification"
   ]
 }
