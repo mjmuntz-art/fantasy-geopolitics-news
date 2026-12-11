@@ -1,5 +1,10 @@
 # Changelog
 
+## A1 Stage 3E.3: offline validation gate (Agent: ChatGPT)
+- Added branch-only, network-isolated regression check and pre-cloud gate documentation; no live collection or schedule.
+- Actual full suite run status pending; previous 64 local tests used a partial checkout.
+- Stage 3A–3E.2 research modules and source manifest are documented in docs/A1_STAGE3*.md; no official scoring.
+
 ## A1 Stage 2: storage and missed-window recovery (2026-12-10, Agent: Claude, base `3919368`)
 - Added the `fgnews/` package: slot arithmetic, durable atomic store, recovery planner with backoff, provider-gap and completeness reporting, deterministic derived rows, bounded idempotent collector with lock and time budget, monitoring, and a CLI. It reuses the unchanged legacy modules through `legacy_bridge.py`.
 - Added `docs/A1_STORAGE_AND_RECOVERY.md`: guarantees, test map, data-branch vs release-asset comparison with storage estimates, runtime/cost notes, limitations.

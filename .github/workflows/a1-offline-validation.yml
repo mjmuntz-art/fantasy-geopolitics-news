@@ -1,0 +1,30 @@
+name: A1 offline repository validation
+on:
+  push:
+    branches: [chatgpt/a1-stage3-candidate-screen]
+permissions:
+  contents: read
+jobs:
+  offline-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact development revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Revision and Python
+        run: |
+          git rev-parse HEAD
+          python3 --version
+      - name: Repository regression suite without networking
+        run: sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -v
+      - name: Frozen legacy regression suite without networking
+        if: always()
+        run: sudo unshare --net -- runuser -u "$(id -un)" -- python3 legacy/v0_5_2/run_legacy_tests.py
+      - name: Content policy and source freeze without networking
+        if: always()
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 tools/check_repo_policy.py
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); print("Pinned files:",len(m["files"]),"freeze digest:",verify_freeze(Path.cwd(),m)); assert m["qualification_ready"] is False'

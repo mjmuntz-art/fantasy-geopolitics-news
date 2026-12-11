@@ -1,0 +1,79 @@
+{
+  "version": "statistical-candidate-freeze-v1",
+  "official": false,
+  "qualification_ready": false,
+  "model_sha256": "7b9d3b76e1900eeca607b252d20db5011dde7e64be48c363d5ee97a68d8b9660",
+  "training_sha256": "3137da7076fdab1ad17b473df3458e7d34543f71852603171a2416adbd9570db",
+  "training_count": 104,
+  "positive_articles": 69,
+  "features": 5152,
+  "dependencies": {
+    "python": "3.13.5",
+    "sklearn": "1.8.0",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "topic_source_sha256": "0723a7357b7cb093efdd0eae8cf9fa1a8f4e5907f47cd4d2250c033d6f685429",
+  "archived_role_source_sha256": "b7aa8eedb09bcdccdb82c1878aaf66533480457469bcf24bed18d0d77efb5f12",
+  "threshold": 0.5,
+  "round_digits": 3,
+  "artifact_policy": "private local fitted JSON only; do not commit vocabulary/weights or private development inputs",
+  "geo_variants": {
+    "curated": "geo-v1; development tested",
+    "expanded": "pinned GeoNames release; integration interface only, not development evaluated"
+  },
+  "metrics": {
+    "topic_rule": [
+      62,
+      9,
+      26,
+      7
+    ],
+    "topic_loo": [
+      67,
+      8,
+      27,
+      2
+    ],
+    "topic_grouped": [
+      67,
+      10,
+      25,
+      2
+    ],
+    "joint_grouped_archived_role": [
+      38,
+      4,
+      57,
+      4,
+      4
+    ],
+    "joint_grouped_curated_role": [
+      34,
+      4,
+      57,
+      8,
+      4
+    ],
+    "joint_rule_curated_role": [
+      30,
+      4,
+      61,
+      12,
+      0
+    ]
+  },
+  "metric_order": [
+    "tp",
+    "fp",
+    "tn",
+    "fn",
+    "abstain"
+  ],
+  "blockers": [
+    "original role predictions archived, not independently rerun (geonamescache unavailable)",
+    "expanded snapshot role accuracy not measured",
+    "private model artifact needs approved durable storage",
+    "new-development, source access, duplicate and independent qualification pending"
+  ]
+}
