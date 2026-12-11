@@ -2,7 +2,7 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "104ccaf460c672d5bb9d896313bb195e8f155312",
+  "base_commit": "debf006ea04ff5b20d2912ff04f1e67cd424b97a",
   "pipeline": "pipeline-research-v1",
   "files": {
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
@@ -30,7 +30,7 @@
     "fgnews/publication.py": "b16c898d0d810be7d8f61ebf7b3e88af51c8fe31",
     "fgnews/publisher_extract.py": "45bfaff64f72a585e7f241e05dcf3c12b94ca39a",
     "fgnews/publisher_journal.py": "beae9bda8ffd4e9be6a8b80ad5878cec753a6502",
-    "fgnews/publisher_transport.py": "67ba2f30429954987f1a6d9a6e9c244a88bac03a",
+    "fgnews/publisher_transport.py": "0e60cc0ac7e4016276c524b4655879f5355850bf",
     "fgnews/publisher.py": "961ae2f3da247551b6083981d9cf8c0975ed419e",
     "fgnews/recovery.py": "790a72ba3c60369a742e5c7ee3cffcd2dc7fe254",
     "fgnews/schema.py": "6a85b11b393265dd90f41abf12c654d0be14f7ca",

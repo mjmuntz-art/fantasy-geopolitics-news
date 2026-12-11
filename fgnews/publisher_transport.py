@@ -114,11 +114,14 @@ class Transport:
                 if wait>10 or wait>=self.remaining():raise Refused('host_cooldown')
                 time.sleep(wait)
         attempt=self.journal.reserve(url,host,kind,cap,self.limit,self.host_limit,self.bytes_limit)
-        conn=None;size=0;status=None;outcome='network_error'
+        conn=None;size=0;status=None;outcome='network_error';stage='dns'
         try:
             ip=public_address(host,self.resolver)
+            stage='connection_setup'
             conn=self.connection(host,ip,min(15,self.remaining()))
+            stage='connect_or_send'
             conn.request('GET',path,headers={'User-Agent':UA,'Accept':'text/plain' if kind=='robots' else 'text/html','Accept-Encoding':'identity','Connection':'close'})
+            stage='response_headers'
             r=conn.getresponse();status=r.status
             if status!=200:raise Refused('http_'+str(status))
             if r.getheader('Content-Encoding','identity').lower()!='identity':raise Refused('unsupported_encoding')
@@ -126,6 +129,7 @@ class Transport:
             if media!=('text/plain' if kind=='robots' else 'text/html'):raise Refused('unsupported_content_type')
             length=r.getheader('Content-Length')
             if length is not None and (not length.isdecimal() or int(length)>cap):raise Refused('body_limit')
+            stage='response_body'
             buf=bytearray()
             while True:
                 self.remaining()
@@ -136,6 +140,10 @@ class Transport:
             if length is not None and int(length)!=size:raise Refused('body_length_mismatch')
             outcome='received';return bytes(buf)
         except Refused as e:outcome=str(e);raise
+        except (OSError,http.client.HTTPException) as e:
+            kind='tls' if isinstance(e,ssl.SSLError) else 'timeout' if isinstance(e,TimeoutError) else 'network'
+            outcome=kind+'_'+stage
+            raise Refused(outcome) from None
         finally:
             if conn is not None:conn.close()
             self.journal.finish(attempt,outcome,status,size if outcome=='received' else cap)

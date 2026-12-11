@@ -48,3 +48,13 @@ class AdaptiveTests(unittest.TestCase):
         e=[ev('publication','2026-12-10T11:00:00Z')]
         x=publication(e,URL,NOW,NOW);self.assertEqual(x['status'],'recent_publication_signal');self.assertEqual(x['new_development'],'unresolved')
         self.assertEqual(publication(e,'https://example.com/2024/06/05/story',NOW,NOW)['status'],'old_url_recent_metadata_conflict')
+
+    def test_named_main_body(self):
+        e=extract(page('<main><div class="field--name-body">'+paras()+'</div></main>'))
+        self.assertEqual(e['extraction_method'],'named_body_in_main')
+    def test_equivalent_aware_and_modified_conflict(self):
+        e=[ev('publication','2026-12-10T11:00:00Z'),ev('publication','2026-12-10T06:00:00-05:00')]
+        self.assertEqual(publication(e,URL,NOW,NOW)['publication_instants'],1)
+        self.assertEqual(publication(e,URL,NOW,NOW)['status'],'recent_publication_signal')
+        e.append(ev('modified','2026-12-10T10:00:00Z'))
+        self.assertEqual(publication(e,URL,NOW,NOW)['status'],'publication_modification_conflict')

@@ -73,3 +73,12 @@ class PublisherTests(unittest.TestCase):
         net=self.net(byte_limit=2)
         with self.assertRaisesRegex(Refused,'body_limit'):net.get('https://example.com/robots.txt','robots')
         self.assertEqual(self.j.stats()['charged_bytes'],2)
+
+    def test_dns_failure_diagnostic_no_retry(self):
+        def fail(*args,**kwargs):raise socket.gaierror('synthetic resolver failure')
+        net=Transport(self.j,resolver=fail,connection=Conn)
+        source=Publisher(net,{URL:'fixture-policy'})(R)
+        self.assertEqual(source['status'],'network_dns')
+        self.assertEqual(self.j.stats()['request_outcomes'],{'network_dns':1})
+        self.assertEqual(Publisher(net,{URL:'fixture-policy'})(R)['status'],'previous_evidence_metadata_only')
+        self.assertEqual(self.j.stats()['requests'],1)
