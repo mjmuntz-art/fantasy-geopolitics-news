@@ -1,0 +1,56 @@
+name: A1 Stage 4A.5.1 one-time adaptive public agency comparison
+on:
+  push:
+    branches: [chatgpt/a1-stage4a5-1-usgs-once-20261210]
+    paths: [.github/workflows/a1-stage4a5-1-usgs-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: a1-publisher-smoke-once
+  cancel-in-progress: false
+jobs:
+  once:
+    if: github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: debf006ea04ff5b20d2912ff04f1e67cd424b97a
+          persist-credentials: false
+      - name: Offline preflight
+        run: |
+          test "$(git rev-parse HEAD)" = "debf006ea04ff5b20d2912ff04f1e67cd424b97a"
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; m=json.loads(Path("candidate_freeze.json").read_text()); assert m["qualification_ready"] is False; print(verify_freeze(Path.cwd(),m))'
+      - name: One reviewed historical USGS article, paired extraction diagnostics
+        run: |
+          timeout --kill-after=5s 75s python3 - <<'PY'
+          import json,tempfile
+          from pathlib import Path
+          from fgnews.publisher import Publisher
+          from fgnews.publisher_transport import Transport
+          from fgnews.publisher_journal import Journal
+          from fgnews.verification import inspect
+          from fgnews.gazetteer import Gazetteer
+          url='https://www.usgs.gov/news/state-news-release/real-time-satellite-data-improves-earthquake-early-warning-system-united'
+          record=dict(rid='public-agency-smoke',url=url,slot='20261210220000',route='review')
+          with tempfile.TemporaryDirectory() as d:
+              path=Path(d)/'private'/'smoke.sqlite'
+              j=Journal(path,'stage4a5-1-once')
+              try:
+                  s=Publisher(Transport(j,request_limit=2,host_limit=2,byte_limit=3*1024**2,seconds=60),{url:'usgs-public-information-policy-reviewed-20261210'})(record)
+                  out=inspect(record,'state:US-CA',s,Gazetteer())
+                  before=j.stats();saved=j.lookup(record)
+                  assert before['requests']<=2 and out['state']=='insufficient_evidence' and 'body' not in saved
+                  report=dict(official=False,source_status=s['status'],strict_status=s.get('strict_extract_status','not_reached'),strict_chars=s.get('strict_extract_chars',0),adaptive_chars=s.get('extract_chars',0),method=s.get('extraction_method','none'),paragraphs=s.get('paragraph_count',0),publication=out.get('publication_diagnostics',{'status':'unresolved'}),request_stats=before,evidence_state=out['state'])
+              finally:j.close()
+              j=Journal(path,'stage4a5-1-once')
+              try:
+                  again=Publisher(Transport(j,request_limit=2,host_limit=2,byte_limit=3*1024**2,seconds=60),{url:'usgs-public-information-policy-reviewed-20261210'})(record)
+                  assert j.stats()==before and again['status']=='previous_evidence_metadata_only'
+                  report['restart_no_repeat']=True
+              finally:j.close()
+              print(json.dumps(report,sort_keys=True))
+          PY
