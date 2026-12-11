@@ -2,9 +2,10 @@
   "schema": "research-source-freeze-v1",
   "official": false,
   "qualification_ready": false,
-  "base_commit": "487d8ad0d30a2464ad013cfe73c6dc3494f19ad0",
+  "base_commit": "54dd40acef700647d690a45e51a9ee93e5fa3994",
   "pipeline": "pipeline-research-v1",
   "files": {
+    "docs/A1_3F1_EXECUTION_PROTOCOL.md": "184a6d5ae8b8937403ba1b832a521eef4088049e",
     "docs/stage4a7_source_sample.json": "8948d3007f9fbdc1964b904493bd2fbb33e2230a",
     "fgnews/__init__.py": "d2300c06d2f8ba4f71eb12b2b23a9e03edd25485",
     "fgnews/__main__.py": "38912f36c75cc8b48f5951db213770e596f54600",
@@ -36,6 +37,7 @@
     "fgnews/publisher_journal.py": "beae9bda8ffd4e9be6a8b80ad5878cec753a6502",
     "fgnews/publisher_transport.py": "0e60cc0ac7e4016276c524b4655879f5355850bf",
     "fgnews/publisher.py": "961ae2f3da247551b6083981d9cf8c0975ed419e",
+    "fgnews/qualification.py": "dea7c213057c845bbcc0da245499dd6568f761ed",
     "fgnews/recovery.py": "790a72ba3c60369a742e5c7ee3cffcd2dc7fe254",
     "fgnews/reproduced_role.py": "3fa9cd4d90f37b9dd14ec5ad3a980adabc54031c",
     "fgnews/schema.py": "6a85b11b393265dd90f41abf12c654d0be14f7ca",
@@ -93,8 +95,8 @@
     }
   },
   "blockers": [
-    "original role reproduced and primary nominated; actual pinned model/alias artifact custody and independent qualification pending",
-    "owner approval of scoring contract, sampling criteria and independent reviewers pending",
-    "publisher extraction and novelty validation, independent security review, durable private storage and operational qualification pending"
+    "3F.1 execution protocol proposed; approval, actual blind custody and fresh frame pending",
+    "primary model/alias local restore; approved durable private storage and independent access review pending",
+    "end-to-end prediction adapter, novelty, extraction, retrieval security and operational qualification pending"
   ]
 }
