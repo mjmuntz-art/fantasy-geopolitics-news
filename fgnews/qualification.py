@@ -5,7 +5,8 @@ import heapq
 import json
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+from bisect import bisect_right
 from .gazetteer import POOL, US
 
 VERSION='qualification-preparation-v1'
@@ -103,15 +104,50 @@ def sample_duplicates(articles,merged,linked,seed,*,expected_frame_sha256,expect
         links.add(tuple(sorted(p)))
     if len(links)!=len(linked):raise ValueError('duplicate link')
     if digest(dict(articles=articles,merged=merged,linked=sorted(links)))!=expected_frame_sha256:raise ValueError('frame mismatch')
-    # Enumerate exactly, bounded to avoid accidental O(n^2) production jobs.
-    if len(articles)>2500:raise ValueError('duplicate frame exceeds preparation limit; smaller preregistered window required')
-    heaps={s:[] for s in DUP_QUOTAS};counts=Counter({s:0 for s in DUP_QUOTAS})
+    # Exact ordinal sampling without materializing the O(n^2) pair universe.
+    # Each unordered pair belongs to one row i and exactly one of three strata.
+    positions={a:i for i,a in enumerate(articles)};by_cluster=defaultdict(list)
+    for i,a in enumerate(articles):by_cluster[merged[a]].append(i)
+    neighbors=defaultdict(list)
+    for a,b in links:
+        i,j=positions[a],positions[b]
+        if merged[a]!=merged[b]:neighbors[i].append(j)
+    for v in neighbors.values():v.sort()
+    prefix={s:[0] for s in DUP_QUOTAS};N=len(articles)
     for i,a in enumerate(articles):
-        for b in articles[i+1:]:
-            s='merge' if merged[a]==merged[b] else 'linked' if (a,b) in links else 'other'
-            rank=key(seed,'duplicate-sample',[a,b])
-            _retain(heaps,counts,s,rank,dict(blind_id=key(seed,'duplicate-blind',[a,b]),refs=[a,b]),DUP_QUOTAS[s])
-    return dict(version=VERSION,kind='duplicate',official=False,frame_sha256=expected_frame_sha256,seed_sha256=expected_seed_sha256,populations=dict(counts),rows=_finish(heaps,counts))
+        g=by_cluster[merged[a]];m=len(g)-bisect_right(g,i);l=len(neighbors[i])
+        for s,n in [('merge',m),('linked',l),('other',N-i-1-m-l)]:
+            prefix[s].append(prefix[s][-1]+n)
+    counts={s:p[-1] for s,p in prefix.items()};rows=[]
+    for s,limit in DUP_QUOTAS.items():
+        total=counts[s];n=min(total,limit)
+        for ordinal in _sample_ordinals(seed,s,total,n):
+            i=bisect_right(prefix[s],ordinal)-1;k=ordinal-prefix[s][i]
+            g=by_cluster[merged[articles[i]]];offset=bisect_right(g,i);linked_j=neighbors[i]
+            if s=='merge':j=g[offset+k]
+            elif s=='linked':j=linked_j[k]
+            else:
+                # kth allowed j; cumulative count excludes merge and linked indices.
+                left=i+1;right=N-1
+                while left<right:
+                    mid=(left+right)//2
+                    available=mid-i-(bisect_right(g,mid)-offset)-bisect_right(linked_j,mid)
+                    if available>=k+1:right=mid
+                    else:left=mid+1
+                j=left
+            refs=[articles[i],articles[j]]
+            rows.append(dict(blind_id=key(seed,'duplicate-blind',refs),refs=refs,stratum=s,population=total,sample_n=n))
+    if len({r['blind_id'] for r in rows})!=len(rows):raise ValueError('duplicate blind ID collision')
+    return dict(version=VERSION,kind='duplicate',official=False,frame_sha256=expected_frame_sha256,seed_sha256=expected_seed_sha256,populations=counts,rows=sorted(rows,key=lambda x:x['blind_id']))
+
+def _sample_ordinals(seed,stratum,N,n):
+    """Uniform distinct ordinals under pseudorandom HMAC; rejection removes modulo bias."""
+    if n==N:return list(range(N))
+    selected=set();counter=0;cutoff=(1<<256)-((1<<256)%N)
+    while len(selected)<n:
+        x=int(key(seed,'duplicate-ordinal',[stratum,counter]),16);counter+=1
+        if x<cutoff:selected.add(x%N)
+    return sorted(selected)
 
 def blind_rows(sample):
     """No candidate name, score, queue/stratum, weight or group identifier."""

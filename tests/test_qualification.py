@@ -59,3 +59,26 @@ class QualificationTests(unittest.TestCase):
         seal=seal_predictions(s,{'frozen-story-index':p})
         v=evaluate(s,seal,a,expected_prediction_sha256=seal['sha256'],expected_label_sha256=digest(a))['results']['frozen-story-index']
         self.assertEqual(v['conservative_95_precision'],[1,1]);self.assertEqual(v['conservative_95_recall'],[1,1])
+
+    def test_large_duplicate_frame_and_exact_partition(self):
+        articles=[f'a{i:05}' for i in range(8000)]
+        m={a:f'g{i//2}' for i,a in enumerate(articles)}
+        links=[['a00000','a00002'],['a00000','a00001']]
+        h=digest(dict(articles=articles,merged=m,linked=sorted(links)))
+        s=sample_duplicates(articles,m,links,SEED,expected_frame_sha256=h,expected_seed_sha256=seed_commitment(SEED))
+        self.assertEqual(s['populations'],dict(merge=4000,linked=1,other=31991999))
+        self.assertEqual(len(s['rows']),91)
+        self.assertEqual(s,sample_duplicates(articles,m,links,SEED,expected_frame_sha256=h,expected_seed_sha256=seed_commitment(SEED)))
+        for r in s['rows']:
+            a,b=r['refs'];actual='merge' if m[a]==m[b] else 'linked' if [a,b] in links else 'other'
+            self.assertEqual(r['stratum'],actual)
+    def test_duplicate_census_randomized_shapes(self):
+        import itertools
+        for n in range(2,9):
+            a=[f'a{i}' for i in range(n)];m={x:f'g{i%3}' for i,x in enumerate(a)}
+            allpairs=list(itertools.combinations(a,2));links=[list(p) for i,p in enumerate(allpairs) if i%3==0]
+            h=digest(dict(articles=a,merged=m,linked=sorted(links)))
+            s=sample_duplicates(a,m,links,SEED,expected_frame_sha256=h,expected_seed_sha256=seed_commitment(SEED))
+            self.assertEqual({tuple(r['refs']) for r in s['rows']},set(allpairs))
+            for r in s['rows']:
+                x,y=r['refs'];self.assertEqual(r['stratum'],'merge' if m[x]==m[y] else 'linked' if [x,y] in links else 'other')
