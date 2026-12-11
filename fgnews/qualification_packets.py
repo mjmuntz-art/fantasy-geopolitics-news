@@ -153,6 +153,52 @@ def reviewer_packet(frame,sample):
     return dict(version=VERSION,official=False,kind=sample['kind'],rows=rows,
                 source_refs={r:{k:frame['records'][r][k] for k in ('url','title','seen','slot')} for r in sorted(refs)})
 
+
+ENTITY_FIELDS={
+    'availability':('usable','partial','inaccessible','unknown'),
+    'topic':('eligible','excluded','unknown'),
+    'role':('substantive_actor','directly_affected','host_only','incidental','national_us_reference','unknown'),
+    'publication':('confirmed','date_only','conflicting','missing'),
+    'novelty':('new_development','recycled_or_unchanged','unknown'),
+    'identity':('distinct','duplicate','unknown'),
+    'label':('yes','no','unknown')
+}
+DUP_FIELDS={'availability':ENTITY_FIELDS['availability'],'label':('yes','no','unknown')}
+
+def blank_review(packet):
+    fields=ENTITY_FIELDS if packet['kind']=='entity' else DUP_FIELDS
+    return dict(version=VERSION,official=False,kind=packet['kind'],packet_sha256=q.digest(packet),reviewer='',
+                rows=[dict(blind_id=r['blind_id'],**{k:'' for k in fields},reason='',evidence_refs=[]) for r in packet['rows']],
+                allowed_values={k:list(v) for k,v in fields.items()})
+
+def import_review(packet,form,*,expected_packet_sha256,only_ids=None):
+    """Validate completed rubric; return normalized labels plus full form digest.
+    This does not determine truth or authenticate a reviewer. For adjudication a
+    custodian supplies only disputed IDs, without predictions or prior votes.
+    """
+    if q.digest(packet)!=expected_packet_sha256 or form.get('packet_sha256')!=expected_packet_sha256:raise ValueError('review packet digest mismatch')
+    if form.get('version')!=VERSION or form.get('official') is not False or form.get('kind')!=packet['kind']:raise ValueError('review form mismatch')
+    reviewer=q.require_id(form['reviewer'])
+    allowed={r['blind_id']:set(r['refs']) for r in packet['rows']}
+    wanted=set(allowed) if only_ids is None else set(only_ids)
+    if not wanted<=allowed.keys():raise ValueError('unknown adjudication ID')
+    fields=ENTITY_FIELDS if packet['kind']=='entity' else DUP_FIELDS
+    labels={}
+    for r in form['rows']:
+        bid=r['blind_id']
+        if bid not in wanted or bid in labels or set(r)!={'blind_id','reason','evidence_refs',*fields}:raise ValueError('invalid review row')
+        if any(r[k] not in opts for k,opts in fields.items()):raise ValueError('incomplete rubric')
+        refs=r['evidence_refs']
+        if not isinstance(refs,list) or len(refs)!=len(set(refs)) or not set(refs)<=allowed[bid]:raise ValueError('invalid evidence references')
+        if not isinstance(r['reason'],str) or not 1<=len(r['reason'].strip())<=2000:raise ValueError('missing review reason')
+        if r['label']!='unknown' and (r['availability']!='usable' or not refs):raise ValueError('definite judgment requires usable cited evidence')
+        if packet['kind']=='duplicate' and r['label']!='unknown' and set(refs)!=allowed[bid]:raise ValueError('duplicate judgment requires both sources')
+        if packet['kind']=='entity' and r['label']=='yes' and (r['topic']!='eligible' or r['role'] not in ('substantive_actor','directly_affected') or r['novelty']!='new_development' or r['publication']!='confirmed' or r['identity']=='unknown'):raise ValueError('positive judgment contradicts rubric')
+        if packet['kind']=='entity' and r['label']=='no' and not (r['topic']=='excluded' or r['role'] in ('host_only','incidental','national_us_reference') or r['novelty']=='recycled_or_unchanged'):raise ValueError('negative judgment requires exclusion reason')
+        labels[bid]=dict(label=r['label'],reason=r['reason'])
+    if set(labels)!=wanted:raise ValueError('review denominator mismatch')
+    return dict(review=dict(reviewer=reviewer,labels=labels),form_sha256=q.digest(form))
+
 def write_private_packets(destination,frame,samples,predictions):
     """New restricted local directory only. Not a permission-separated reviewer portal.
     No plaintext extracts stored. Do not place in public repository or sync folder.
@@ -166,6 +212,8 @@ def write_private_packets(destination,frame,samples,predictions):
         stage=Path(tmp)/'packets';stage.mkdir(mode=0o700)
         payloads={'operator/frame.json':frame,'operator/samples.json':samples,'operator/predictions.json':predictions,
                   'reviewer/entity.json':reviewer_packet(frame,samples['entity']),'reviewer/duplicate.json':reviewer_packet(frame,samples['duplicate'])}
+        for kind in ('entity','duplicate'):
+            payloads[f'reviewer/{kind}_blank_review.json']=blank_review(payloads[f'reviewer/{kind}.json'])
         hashes={}
         for name,obj in payloads.items():
             data=(json.dumps(obj,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False)+'\n').encode()

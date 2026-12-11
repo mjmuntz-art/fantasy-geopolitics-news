@@ -105,3 +105,26 @@ class QualificationPacketTests(unittest.TestCase):
         forbidden={r for r,v in f['records'].items() if v['url'].endswith(('state-2','state-3','routine-3','policy-0'))}
         self.assertFalse(forbidden&{x['chosen_ref'] for x in p['diagnostics'].values()})
         self.assertTrue(any(x['queued'] and x['chosen_ref'] is None for x in p['diagnostics'].values()))
+
+    def test_review_form_and_strict_import(self):
+        _,f,s,src,p,e,d,v=run(self.root)
+        packet=reviewer_packet(f,s['entity']);form=blank_review(packet);h=q.digest(packet)
+        form['reviewer']='fixture-reader'
+        with self.assertRaises(ValueError):import_review(packet,form,expected_packet_sha256=h)
+        for row in form['rows']:
+            row.update(availability='unknown',topic='unknown',role='unknown',publication='missing',novelty='unknown',identity='unknown',label='unknown',reason='not established')
+        result=import_review(packet,form,expected_packet_sha256=h)
+        self.assertEqual(len(result['review']['labels']),len(s['entity']['rows']))
+        self.assertEqual(result['form_sha256'],q.digest(form))
+        form['rows'][0]['label']='no'
+        with self.assertRaisesRegex(ValueError,'usable cited'):import_review(packet,form,expected_packet_sha256=h)
+        form['rows'][0]['label']='unknown';form['rows'].pop()
+        with self.assertRaisesRegex(ValueError,'denominator'):import_review(packet,form,expected_packet_sha256=h)
+    def test_duplicate_review_requires_both_refs(self):
+        _,f,s,src,p,e,d,v=run(self.root)
+        packet=reviewer_packet(f,s['duplicate']);form=blank_review(packet);form['reviewer']='fixture-reader'
+        row=form['rows'][0];bid=row['blind_id'];refs=packet['rows'][0]['refs']
+        form['rows']=[row];row.update(availability='usable',label='no',reason='synthetic',evidence_refs=refs[:1])
+        with self.assertRaisesRegex(ValueError,'both sources'):import_review(packet,form,expected_packet_sha256=q.digest(packet),only_ids=[bid])
+        row['evidence_refs']=refs
+        self.assertEqual(import_review(packet,form,expected_packet_sha256=q.digest(packet),only_ids=[bid])['review']['labels'][bid]['label'],'no')
