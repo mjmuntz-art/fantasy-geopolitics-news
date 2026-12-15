@@ -39,7 +39,7 @@ it is owner-approved. `tools/check_repo_policy.py` allows exactly one daily cron
    incomplete days within the last 7. The first run after merge therefore performs the whole
    backfill (about 105 days, 8 in parallel); later runs add one day. It downloads GDELT's master
    file list once and keeps only the lines for the planned days.
-2. **collect.** One job per day (matrix). It runs `python3 -m fgnews activity-day`:
+2. **collect.** One job per day (matrix). It runs `python3 -m fgnews.activity_cli activity-day`:
    - The existing collector (size- and MD5-verified fetch, crash-safe manifests, retries and
      backoff) collects all 92–100 slots in bounded passes.
    - `fgnews.activity.aggregate` then counts verified slots only, with URLs de-duplicated within the day.
@@ -59,10 +59,10 @@ worst-case test proves the limit holds.
 ## Commands
 
 ```
-python3 -m fgnews activity-plan    --days DIR [--first D] [--last D] [--retry-days N]
-python3 -m fgnews activity-listing --first D --last D --out FILE [--source SAVED_MASTERLIST]
-python3 -m fgnews activity-day     --data WORKDIR --day D --out DIR [--provider-file FILE]
-python3 -m fgnews activity-rollup  --days DIR --out FILE
+python3 -m fgnews.activity_cli activity-plan    --days DIR [--first D] [--last D] [--retry-days N]
+python3 -m fgnews.activity_cli activity-listing --first D --last D --out FILE [--source SAVED_MASTERLIST]
+python3 -m fgnews.activity_cli activity-day     --data WORKDIR --day D --out DIR [--provider-file FILE]
+python3 -m fgnews.activity_cli activity-rollup  --days DIR --out FILE
 ```
 
 `activity-day` exits 0 for a complete day and 2 for a day that was written but is incomplete.

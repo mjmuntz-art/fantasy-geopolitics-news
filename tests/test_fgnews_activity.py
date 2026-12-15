@@ -116,7 +116,7 @@ class CollectDayTests(unittest.TestCase):
         d, _ = self.run_day(fx.FakeServer(day_archives()))
         days = Path(self.tmp.name) / 'days'; activity.write_day(days, d)
         out = Path(self.tmp.name) / 'site' / 'history.json'
-        r = subprocess.run([sys.executable, '-m', 'fgnews', 'activity-rollup', '--days', str(days), '--out', str(out)],
+        r = subprocess.run([sys.executable, '-m', 'fgnews.activity_cli', 'activity-rollup', '--days', str(days), '--out', str(out)],
                            capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
         self.assertEqual(r.returncode, 0, r.stderr)
         res = json.loads(r.stdout)
@@ -188,7 +188,7 @@ class PlanningTests(unittest.TestCase):
             self.assertEqual(activity.plan_days(t, '2026-12-08', '2026-12-11'), ['2026-12-08', '2026-12-10', '2026-12-11'])
             self.assertEqual(activity.plan_days(t, '2026-12-08', '2026-12-11', retry_incomplete=False), ['2026-12-08', '2026-12-11'])
             self.assertEqual(activity.plan_days(t, '2026-12-08', '2026-12-11', retry_since='2026-12-11'), ['2026-12-08', '2026-12-11'])
-            r = subprocess.run([sys.executable, '-m', 'fgnews', 'activity-plan', '--days', t, '--now', '2026-12-12T08:00:00Z',
+            r = subprocess.run([sys.executable, '-m', 'fgnews.activity_cli', 'activity-plan', '--days', t, '--now', '2026-12-12T08:00:00Z',
                                 '--catch-up', '3'], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(json.loads(r.stdout), ['2026-12-08', '2026-12-10', '2026-12-11'])
@@ -197,7 +197,7 @@ class PlanningTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             src = Path(t) / 'master.txt'; src.write_bytes(fx.FakeServer(day_archives()).masterlist())
             out = Path(t) / 'listing.txt'
-            r = subprocess.run([sys.executable, '-m', 'fgnews', 'activity-listing', '--first', DAY, '--last', DAY,
+            r = subprocess.run([sys.executable, '-m', 'fgnews.activity_cli', 'activity-listing', '--first', DAY, '--last', DAY,
                                 '--source', str(src), '--out', str(out)], capture_output=True, text=True,
                                cwd=Path(__file__).resolve().parents[1])
             self.assertEqual(r.returncode, 0, r.stderr)
