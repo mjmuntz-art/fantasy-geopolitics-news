@@ -13,6 +13,7 @@ from fgnews import activity  # noqa: E402
 from fgnews.store import Store  # noqa: E402
 
 NOW = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+TITLE = 'Cyclone &#8232; update &#8233; Fiji'  # HTML entities that html.unescape turns into U+2028 / U+2029 line separators
 DAY = '2026-12-09'  # Central Standard Time: 06:00Z to 06:00Z next day
 
 
@@ -72,6 +73,15 @@ class CollectDayTests(unittest.TestCase):
         self.assertNotIn('country:US', d['entities'])
         self.assertFalse(d['official'])
         activity.validate_day(d)
+
+    def test_titles_with_unicode_line_separators_are_counted(self):
+        # GDELT titles can hold U+2028 / U+0085; rows are newline-terminated JSON, so these must not split a row.
+        s = activity.day_slots(DAY)[5]
+        odd = fx.gkg_row(77, f'https://fj.example.com/{s}', [fx.loc(1, 'Fiji', 'FJ', off=5)], seen=s,
+                         title=TITLE)
+        d, _ = self.run_day(fx.FakeServer(day_archives(extra={s: fx.archive(s, fx.default_rows(s, 3, shared_url='https://wire.example.com/kenya-story') + [odd])})))
+        self.assertEqual(d['entities']['country:FJ'], [1, 1])
+        self.assertTrue(d['complete'])
 
     def test_out_of_day_archives_are_ignored(self):
         before = '20261209054500'  # 23:45 CST on Dec 8
