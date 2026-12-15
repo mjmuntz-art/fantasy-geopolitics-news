@@ -24,7 +24,7 @@ rules, and this history will be re-scored then.
 
 No article URLs, titles or text. No raw GDELT archives or derived rows, no student data, no
 benchmark labels and no credentials. Everything here can be rebuilt from GDELT's public archives
-by running `python3 -m fgnews activity-day` for any day.
+by running `python3 -m fgnews.activity_cli activity-day` for any day.
 
 The United States (`country:US`) is never draftable and never appears.
 

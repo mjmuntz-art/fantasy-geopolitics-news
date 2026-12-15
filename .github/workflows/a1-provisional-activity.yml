@@ -58,7 +58,7 @@ jobs:
         run: |
           args=(--days data/activity/days --first "${FIRST:-$SEASON_HISTORY_START}" --retry-days 7 --max 120)
           [ -n "$LAST" ] && args+=(--last "$LAST")
-          days=$(python3 -m fgnews activity-plan "${args[@]}")
+          days=$(python3 -m fgnews.activity_cli activity-plan "${args[@]}")
           echo "days=$days" >> "$GITHUB_OUTPUT"
           if [ "$days" = "[]" ]; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; fi
           echo "Planned: $days"
@@ -69,7 +69,7 @@ jobs:
         run: |
           first=$(python3 -c 'import json,os; print(min(json.loads(os.environ["DAYS"])))')
           last=$(python3 -c 'import json,os; print(max(json.loads(os.environ["DAYS"])))')
-          python3 -m fgnews activity-listing --first "$first" --last "$last" --out listing/listing.txt
+          python3 -m fgnews.activity_cli activity-listing --first "$first" --last "$last" --out listing/listing.txt
       - if: steps.plan.outputs.any == 'true'
         uses: actions/upload-artifact@v4
         with:
@@ -101,7 +101,7 @@ jobs:
           DAY: ${{ matrix.day }}
         run: |
           set +e
-          python3 -m fgnews activity-day --data "$RUNNER_TEMP/fgdata" --day "$DAY" --out out \
+          python3 -m fgnews.activity_cli activity-day --data "$RUNNER_TEMP/fgdata" --day "$DAY" --out out \
             --provider-file listing/listing.txt --time-budget 5400 --passes 3
           code=$?
           set -e
@@ -144,7 +144,7 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/code
         run: |
-          python3 -m fgnews activity-rollup --days activity/days --out activity/history.json
+          python3 -m fgnews.activity_cli activity-rollup --days activity/days --out activity/history.json
           cp ../code/docs/ACTIVITY_DATA_README.md README.md
           # only day files, the rollup and the README may ever be on this branch
           extra=$(git ls-files --others --cached | grep -Ev '^(README\.md|activity/history\.json|activity/days/[0-9]{4}/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json)$' || true)
