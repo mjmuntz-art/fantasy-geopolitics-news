@@ -34,6 +34,16 @@ class RepositoryPolicy(unittest.TestCase):
         v = self._tree({'labels.csv': 'review_id,topic_label,relevance_label\nR1,yes,no\n'})
         self.assertTrue(any('label columns' in x for x in v))
 
+    def test_owner_approved_daily_schedule_only(self):
+        ok = "on:\n  schedule:\n    - cron: '41 7 * * *'   # daily\n"
+        self.assertEqual(self._tree({'.github/workflows/a1-provisional-activity.yml': ok}), [])
+        for bad in ("on:\n  schedule:\n    - cron: '*/15 * * * *'\n",
+                    "on:\n  schedule:\n    - cron: '41 7 * * *'\n    - cron: '41 19 * * *'\n"):
+            v = self._tree({'.github/workflows/a1-provisional-activity.yml': bad})
+            self.assertTrue(any('scheduled' in x for x in v), bad)
+        v = self._tree({'.github/workflows/other.yml': ok})
+        self.assertTrue(any('scheduled' in x for x in v))
+
     def test_detects_scheduled_workflow(self):
         v = self._tree({'.github/workflows/c.yml': 'on:\n  schedule:\n    - cron: "0 * * * *"\n'})
         self.assertTrue(any('scheduled' in x for x in v))

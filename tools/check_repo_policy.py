@@ -4,7 +4,7 @@ Fails if the tree contains content that must never be published here:
 - raw evidence archives, databases or compressed data on code branches;
 - publisher article extracts (files named like GDELT record IDs, or evidence/retrieval output folders);
 - benchmark label columns in CSV files;
-- scheduled GitHub Actions workflows (activation requires explicit owner approval);
+- scheduled GitHub Actions workflows, except the owner-approved ones listed in APPROVED_SCHEDULES;
 - oversized files or private local paths.
 
 Usage: python3 tools/check_repo_policy.py [ROOT]   (exit 1 on violations)
@@ -23,6 +23,8 @@ ALLOWED_CSV = {'legacy/v0_5_2/entities.csv'}
 EXTRACT_NAME = re.compile(r'^\d{14}-\d+\.(txt|html?)$')
 PRIVATE_PATH = re.compile(r'/Users/[A-Za-z]|C:\\Users\\')
 MAX_BYTES = 1_000_000
+# Owner approval (Mike, 2026-12-15): daily provisional news activity, one run per day.
+APPROVED_SCHEDULES = {'.github/workflows/a1-provisional-activity.yml': re.compile(r"^\s*-\s*cron:\s*'\d{1,2} \d{1,2} \* \* \*'\s*(#.*)?$")}
 SKIP_DIRS = {'.git', '__pycache__'}
 TEXT_SUFFIXES = {'.py', '.md', '.txt', '.json', '.yml', '.yaml', '.csv', '.toml', '.cfg', '.sh'}
 
@@ -59,7 +61,10 @@ def violations(root: Path) -> list[str]:
             if PRIVATE_PATH.search(text) and 'check_repo_policy' not in s and 'test_repo_policy' not in s:
                 out.append(f'{s}: contains a private local path')
             if s.startswith('.github/workflows/') and re.search(r'^\s*schedule\s*:', text, re.M):
-                out.append(f'{s}: scheduled workflow trigger requires explicit owner approval')
+                ok = APPROVED_SCHEDULES.get(s)
+                crons = [ln for ln in text.splitlines() if re.match(r'^\s*-\s*cron\s*:', ln)]
+                if not ok or len(crons) != 1 or not ok.match(crons[0]):
+                    out.append(f'{s}: scheduled workflow trigger requires explicit owner approval')
     return out
 
 
