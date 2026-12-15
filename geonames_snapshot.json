@@ -1,0 +1,24 @@
+{
+  "version": "geonames-snapshot-v1",
+  "official": false,
+  "observed_utc": "2026-12-10",
+  "source": "https://www.geonames.org/",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "datasets": {
+    "cities1000.zip": {
+      "bytes": 11117026,
+      "sha256": "8cf71233df9432415b939a0ff8d017b2e1852cd3c23cd32773b6785aad918ba8"
+    },
+    "admin1CodesASCII.txt": {
+      "bytes": 151571,
+      "sha256": "2e4867f5397acb056ea26377601b57af37cb4c81399770225018e9e439e91ad3"
+    },
+    "countryInfo.txt": {
+      "bytes": 32112,
+      "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04"
+    }
+  },
+  "city_text_sha256": "fee044e3a341f58677dce4d0b3dd91bbc3fee377886aee5f686590c3d12389dd",
+  "index_sha256": "7f9286a3a4a5286ea0371a256939ee26a63d7162e5b2ccb52de5d02fb41604cc"
+}

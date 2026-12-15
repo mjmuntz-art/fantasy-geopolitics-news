@@ -1,0 +1,45 @@
+name: A1 bounded metadata smoke (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: UTC first quarter-hour slot (YYYYMMDDHHMMSS)
+        required: true
+        type: string
+      end:
+        description: UTC exclusive end (1–4 slots, settled, within seven days)
+        required: true
+        type: string
+      authorization:
+        description: Explicit authorization for one metadata-only smoke run
+        required: true
+        type: choice
+        options:
+          - DO_NOT_RUN
+          - BOUNDED_METADATA_SMOKE
+        default: DO_NOT_RUN
+permissions:
+  contents: read
+concurrency:
+  group: a1-manual-metadata-smoke
+  cancel-in-progress: false
+jobs:
+  metadata:
+    if: inputs.authorization == 'BOUNDED_METADATA_SMOKE'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify source and run isolated offline tests first
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -m unittest discover -s tests -q
+          python3 tools/check_repo_policy.py
+          python3 -c 'import json; from pathlib import Path; from fgnews.pipeline import verify_freeze; print(verify_freeze(Path.cwd(),json.loads(Path("candidate_freeze.json").read_text())))'
+      - name: Bounded metadata-only smoke
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: timeout --kill-after=5s 195s python3 -m fgnews.cloud_smoke "$START" "$END" --authorize BOUNDED_METADATA_SMOKE

@@ -1,0 +1,47 @@
+{
+  "version": "qualification-candidate-plan-v1",
+  "official": false,
+  "qualification_ready": false,
+  "approval": "pending_owner_and_independent_reviewer",
+  "primary": "primary-original-role-ml-v1",
+  "model_sha256": "7b9d3b76e1900eeca607b252d20db5011dde7e64be48c363d5ee97a68d8b9660",
+  "alias_sha256": "55d13ec95a93b96207591807400954f681b45279c67b0b010b764b233e30d1dd",
+  "alias_count": 1185,
+  "role_source_sha256": "b7aa8eedb09bcdccdb82c1878aaf66533480457469bcf24bed18d0d77efb5f12",
+  "gazetteer_source_sha256": "6677dd2ef48aa86cf25515ff4803a77ff7526275589f272231ecefa5b096095a",
+  "dependency_tested": "geonamescache==3.0.2",
+  "original_dependency_version": null,
+  "wheel_sha256": "b830e8942f2d58c7e68782dcf4dff2ffe8c4104a35ee881ed1ad4023cefcdba4",
+  "registry_sha256": "91b836236549c8e8b54a1228e77910c46c3204c1c3ffdb544b9d07cb07212f63",
+  "threshold": 0.5,
+  "round_digits": 3,
+  "discovery_geo_sha256": "7f9286a3a4a5286ea0371a256939ee26a63d7162e5b2ccb52de5d02fb41604cc",
+  "comparators": [
+    "conventional-topic-original-role",
+    "statistical-topic-curated-role"
+  ],
+  "diagnostic_only": [
+    "raw-expanded-role",
+    "authority-expanded-role",
+    "authority-curated-role"
+  ],
+  "minimum_adjudicated_story_entity_pairs": 200,
+  "thresholds": {
+    "pilot_precision": 0.8,
+    "official_precision": 0.9,
+    "official_recall": 0.85,
+    "duplicate_precision": 0.95,
+    "priority_verification_coverage": 0.6,
+    "archive_coverage": 1,
+    "us_violations": 0
+  },
+  "gates": [
+    "owner approves scoring contract and sampling/interval criteria",
+    "independent label custody and reviewer assignment",
+    "private model/alias and evidence storage verified",
+    "retrieval security and representative evidence access",
+    "fresh prospective sample and prediction seal",
+    "operational qualification"
+  ],
+  "note": "Selection for evaluation only. No change to default pipeline. Positive role is prominence, not substantive causal eligibility. No automatic promotion."
+}

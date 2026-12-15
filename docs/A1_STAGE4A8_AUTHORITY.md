@@ -1,0 +1,17 @@
+# Stage 4A.8 — geographic authority and qualification readiness
+
+Agent: ChatGPT. Base 6e316f49b97cded1231dd1faf7ff197db393b7a6. Actual local GeoNames snapshot restored from prior licensed artifact, verified all three input hashes and exact index SHA256 7f9286a3a4a5286ea0371a256939ee26a63d7162e5b2ccb52de5d02fb41604cc (186448 keys). GeoNames source https://www.geonames.org/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Normalized names and role view modified; no redistribution of publisher content. Frozen model SHA256 7b9d3b76e1900eeca607b252d20db5011dde7e64be48c363d5ee97a68d8b9660 unchanged. No new article requests, old holdout read, training model change, or threshold tuning. Existing development-only grouped CV procedure rerun: 104 definite topic articles, 92 heuristic story groups, 107 definite joint pairs (42 positive,65 negative). Original archived-role comparator historical, not independently rerun. All other variants use same grouped topic predictions and same prominence rule, varying geographic recognition only. No causal-role/new-development qualification.
+
+| Candidate | TP | FP | TN | FN | Abstain | Precision | Recall |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Grouped ML + archived role |38|4|57|4|4|90.5%|90.5%|
+| Grouped ML + curated |34|4|57|8|4|89.5%|81.0%|
+| Grouped ML + raw expanded |28|5|56|14|4|84.8%|66.7%|
+| Grouped ML + authority curated |33|5|56|9|4|86.8%|78.6%|
+| Grouped ML + authority expanded |24|4|57|18|4|85.7%|57.1%|
+| Conventional topic + curated |30|4|61|12|0|88.2%|71.4%|
+| Conventional topic + raw expanded |24|4|61|18|0|85.7%|57.1%|
+| Conventional topic + authority curated |29|3|62|13|0|90.6%|69.0%|
+| Conventional topic + authority expanded |20|3|62|22|0|87.0%|47.6%|
+
+AuthorityView is opt-in, no change to raw index hash, discovery union or default pipeline. It records raw candidate sets and restricts prominence support using exact registry names, small explicit demonym list (17 entities), actor/target contexts, capitalization, punctuation boundaries and city + adjacent comma qualifier. No population guesses or distant geotag resolution. Explicit national US reference remains excluded, bare Georgia/Washington/Springfield/London remain ambiguous, Canada/Mexico list not treated as city qualifier. Local synthetic phrase probes with actual snapshot resolved Canada announces sanctions, Canadian government, UK government, British government, Iranian individuals, Springfield Illinois, London UK; Ottawa city council remains ambiguous. These probes are not live article replay; Stage4A.7 feature key was destroyed. No claim that live role failures are fixed. Context syntax heuristic can misinterpret lists, entities and sentence-initial common nouns, fails on some Unicode normalization/token alignments, limited demonyms and English casing; no exact causal semantics. Strict authority filters reduce recall; do not promote. Curated baseline remains stronger measured executable challenger, original archived role still best historical comparator. Keep expanded geography for discovery research, not sole role confirmation. Proposed independent qualification protocol in docs/A1_QUALIFICATION_PROTOCOL.md. Readiness remains blocked by real evidence custody, access/extraction, novel development, security, remote storage, fresh sampling and label independence. Eight synthetic tests proposed; full CI pending. No schedule, paid API, merge, official scoring or new Claude task.
