@@ -17,7 +17,12 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .derive import iter_unique
+import gzip
+import hashlib
+import io
+import zlib
+
+from .store import MAX_PAYLOAD_BYTES, MAX_PAYLOAD_EXPANDED, VERIFIED_REQUIRED, IntegrityError, row_problem
 from .slots import STEP, fmt
 from .store import Store
 
@@ -59,6 +64,62 @@ def lead_entities(locs: dict) -> list[str]:
     return sorted(e for e, v in locs.items() if v[0] == top)
 
 
+def _payload_rows(store, slot: str, rec: dict) -> list[dict]:
+    """Verified rows of one slot, split on b'\\n' only.
+
+    Rows are written one JSON object per '\\n'-terminated line with ensure_ascii=False, so a field may
+    legitimately contain U+2028, U+0085 or other characters that str.splitlines() treats as line breaks.
+    The frozen Stage 3 reader splits on those and reports such slots as undecodable; this reader applies
+    the same checks (record layout, checksum, size limits, row count, row schema) without that split.
+    """
+    missing = [k for k in VERIFIED_REQUIRED if rec.get(k) in (None, '')]
+    if missing:
+        raise IntegrityError(f'{slot}: verified record missing fields: ' + ','.join(missing))
+    p = store.derived_path(slot)
+    if rec['derived_path'] != p.relative_to(store.root).as_posix():
+        raise IntegrityError(f'{slot}: recorded payload path differs from layout')
+    try:
+        if p.stat().st_size > MAX_PAYLOAD_BYTES:
+            raise IntegrityError(f'{slot}: payload compressed size exceeds limit')
+        data = p.read_bytes()
+    except OSError:
+        raise IntegrityError(f'{slot}: payload unreadable') from None
+    if hashlib.sha256(data).hexdigest() != rec['derived_sha256'] or len(data) != rec['derived_bytes']:
+        raise IntegrityError(f'{slot}: payload checksum or size mismatch')
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data)) as f:
+            raw = f.read(MAX_PAYLOAD_EXPANDED + 1)
+        if len(raw) > MAX_PAYLOAD_EXPANDED:
+            raise IntegrityError(f'{slot}: payload expanded size exceeds limit')
+        rows = [json.loads(line.decode('utf-8')) for line in raw.split(b'\n') if line.strip()]
+    except (OSError, EOFError, zlib.error, UnicodeDecodeError, ValueError) as e:
+        if isinstance(e, IntegrityError):
+            raise
+        raise IntegrityError(f'{slot}: payload not decodable') from None
+    if len(rows) != rec['rows_written']:
+        raise IntegrityError(f'{slot}: payload row count mismatch')
+    for r in rows:
+        prob = row_problem(r)
+        if prob:
+            raise IntegrityError(f'{slot}: payload schema invalid: ' + prob)
+    return rows
+
+
+def _unique_rows(store, slots):
+    """Each distinct article once across verified slots (same order and rule as derive.iter_unique)."""
+    seen: set[str] = set()
+    recs = store.records(sorted(slots))
+    for s in sorted(slots):
+        r = recs[s]
+        if not r or r.get('status') != 'verified':
+            continue
+        for row in _payload_rows(store, s, r):
+            if row['url_sha1'] in seen:
+                continue
+            seen.add(row['url_sha1'])
+            yield s, row
+
+
 def aggregate(store, day: str, tz: str = DEFAULT_TZ) -> dict:
     """Aggregate one local day from verified slots. Missing slots are reported, never invented."""
     slots = day_slots(day, tz)
@@ -66,7 +127,7 @@ def aggregate(store, day: str, tz: str = DEFAULT_TZ) -> dict:
     verified = [s for s in slots if recs[s] and recs[s].get('status') == 'verified']
     counts: dict[str, list[int]] = {}
     total = 0
-    for _, row in iter_unique(store, slots, require_complete=False):
+    for _, row in _unique_rows(store, slots):
         total += 1
         locs = row['locs']
         for e in locs:
