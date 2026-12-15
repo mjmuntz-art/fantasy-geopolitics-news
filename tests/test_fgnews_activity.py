@@ -134,11 +134,13 @@ class CollectDayTests(unittest.TestCase):
         self.assertEqual(json.loads(out.read_text())['entities']['state:US-IL'], [[288, 288]])
 
     def test_season_history_stays_under_policy_size(self):
-        # 294 draftable entities x 300 days with large counts stays far below the 1 MB policy limit
+        # every draftable entity x 300 days with large counts stays below the 1 MB policy limit
+        from fgnews.schema import ELIGIBLE
         with tempfile.TemporaryDirectory() as t:
             for d in activity.days_between('2026-09-01', '2027-06-27'):
-                ents = {f'country:{i:03d}': [4321, 987] for i in range(294)}
-                activity.write_day(t, dict(ValidationTests().base(), day=d, articles_total=99999, entities=ents))
+                ents = {e: [4321, 987] for e in sorted(ELIGIBLE)}
+                n = len(activity.day_slots(d))
+                activity.write_day(t, dict(ValidationTests().base(), day=d, slots_expected=n, slots_verified=n, articles_total=99999, entities=ents))
             out = Path(t) / 'h.json'
             out.write_text(json.dumps(activity.rollup(t), sort_keys=True, separators=(',', ':')))
             self.assertLess(out.stat().st_size, 1_000_000)
@@ -152,12 +154,27 @@ class ValidationTests(unittest.TestCase):
 
     def test_valid(self):
         activity.validate_day(self.base())
+        activity.validate_day(dict(self.base(), complete=False, slots_verified=94,
+                                   missing_slots=['20261209060000', '20261210054500']))
 
     def test_rejects(self):
         cases = [dict(self.base(), official=True), dict(self.base(), entities={'country:US': [1, 1]}),
                  dict(self.base(), entities={'country:KE': [1, 2]}), dict(self.base(), entities={'country:KE': [11, 0]}),
                  dict(self.base(), complete=False), dict(self.base(), extra=1), dict(self.base(), day='2026-13-01'),
-                 dict(self.base(), entities={'country:KE': [True, 0]})]
+                 dict(self.base(), entities={'country:KE': [True, 0]}),
+                 # exact slot IDs for this day only
+                 dict(self.base(), complete=False, slots_verified=95, missing_slots=['20261208120000']),
+                 dict(self.base(), complete=False, slots_verified=94, missing_slots=['20261209070000', '20261209060000']),
+                 dict(self.base(), complete=False, slots_verified=94, missing_slots=['20261209060000', '20261209060000']),
+                 dict(self.base(), complete=False, slots_verified=95, missing_slots=['20261209060500']),
+                 dict(self.base(), slots_expected=95, slots_verified=95),
+                 dict(self.base(), slots_verified=97),
+                 # draftable entity IDs only
+                 dict(self.base(), entities={'country:ZZ': [1, 0]}),
+                 dict(self.base(), entities={'Kenya': [1, 0]}),
+                 dict(self.base(), entities={'country:KE': [0, 0]}),
+                 dict(self.base(), tz='Mars/Olympus'),
+                 dict(self.base(), articles_total=-1)]
         for c in cases:
             with self.assertRaises(ValueError, msg=str(c)[:80]):
                 activity.validate_day(c)
@@ -194,7 +211,7 @@ class PlanningTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             base = ValidationTests().base()
             activity.write_day(t, base)
-            activity.write_day(t, dict(base, day='2026-12-10', complete=False, slots_verified=95, missing_slots=['x']))
+            activity.write_day(t, dict(base, day='2026-12-10', complete=False, slots_verified=95, missing_slots=['20261210060000']))
             self.assertEqual(activity.plan_days(t, '2026-12-08', '2026-12-11'), ['2026-12-08', '2026-12-10', '2026-12-11'])
             self.assertEqual(activity.plan_days(t, '2026-12-08', '2026-12-11', retry_incomplete=False), ['2026-12-08', '2026-12-11'])
             self.assertEqual(activity.plan_days(t, '2026-12-08', '2026-12-11', retry_since='2026-12-11'), ['2026-12-08', '2026-12-11'])

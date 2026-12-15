@@ -140,22 +140,44 @@ def aggregate(store, day: str, tz: str = DEFAULT_TZ) -> dict:
             'articles_total': total, 'entities': dict(sorted(counts.items()))}
 
 
+def _count(x) -> bool:
+    return type(x) is int and x >= 0
+
+
 def validate_day(d: dict) -> None:
+    """Strict check of one day file: exact slot IDs for the day, draftable entity IDs only, consistent counts."""
+    from .schema import ELIGIBLE
     keys = {'schema', 'kind', 'official', 'tz', 'day', 'slots_expected', 'slots_verified', 'complete',
             'missing_slots', 'articles_total', 'entities'}
     if not isinstance(d, dict) or set(d) != keys or d['schema'] != SCHEMA or d['kind'] != KIND or d['official'] is not False:
         raise ValueError('not a provisional activity day file')
-    day_slots(d['day'], d['tz'])
-    if not isinstance(d['entities'], dict) or 'country:US' in d['entities']:
+    if not isinstance(d['tz'], str) or not isinstance(d['day'], str):
+        raise ValueError('invalid day or time zone')
+    try:
+        slots = day_slots(d['day'], d['tz'])
+    except (ValueError, KeyError) as exc:
+        raise ValueError(f'invalid day or time zone: {exc}') from None
+    if not all(_count(d[k]) for k in ('slots_expected', 'slots_verified', 'articles_total')) or type(d['complete']) is not bool:
+        raise ValueError('invalid counts')
+    if d['slots_expected'] != len(slots) or d['slots_verified'] > d['slots_expected']:
+        raise ValueError('slot counts do not match this day')
+    missing = d['missing_slots']
+    if (not isinstance(missing, list) or not all(isinstance(s, str) for s in missing) or missing != sorted(set(missing))
+            or not set(missing) <= set(slots)):
+        raise ValueError('missing_slots must be sorted, unique slot IDs from this day')
+    if len(missing) != d['slots_expected'] - d['slots_verified'] or d['complete'] != (not missing):
+        raise ValueError('coverage fields disagree')
+    ents = d['entities']
+    if not isinstance(ents, dict):
         raise ValueError('invalid entity table')
-    for e, v in d['entities'].items():
-        if not (isinstance(e, str) and isinstance(v, list) and len(v) == 2 and all(type(x) is int and x >= 0 for x in v) and v[1] <= v[0]):
+    bad = sorted(set(ents) - ELIGIBLE)
+    if bad:
+        raise ValueError(f'not draftable entity IDs: {bad[:5]}')
+    for e, v in ents.items():
+        if not (isinstance(v, list) and len(v) == 2 and all(_count(x) for x in v) and 0 < v[0] and v[1] <= v[0]):
             raise ValueError(f'invalid counts for {e!r}')
         if v[0] > d['articles_total']:
             raise ValueError(f'{e}: more articles than the day total')
-    if d['complete'] != (d['slots_verified'] == d['slots_expected']) or len(d['missing_slots']) != d['slots_expected'] - d['slots_verified']:
-        raise ValueError('coverage fields disagree')
-
 
 def write_day(out_dir: Path | str, d: dict) -> Path:
     validate_day(d)
