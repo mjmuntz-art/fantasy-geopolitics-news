@@ -1,0 +1,61 @@
+[
+  {
+    "id": "uk-cyber",
+    "url": "https://www.gov.uk/government/news/security-minister-issues-call-to-action-at-a-moment-of-national-reckoning-on-cyber-security-as-government-launches-national-cyber-action-plan",
+    "title": "Security Minister issues Call to Action at a moment of “national reckoning” on cyber security, as government launches National Cyber Action Plan",
+    "entities": [
+      "country:UK"
+    ],
+    "policy": "gov-uk-ogl-v3-reviewed",
+    "published_display": "2026-12-09",
+    "control": "policy"
+  },
+  {
+    "id": "ca-sanctions",
+    "url": "https://www.canada.ca/en/global-affairs/news/2026/12/minister-anand-announces-additional-sanctions-against-iranian-individuals-and-entities.html",
+    "title": "Minister Anand announces additional sanctions against Iranian individuals and entities",
+    "entities": [
+      "country:CA",
+      "country:IR"
+    ],
+    "policy": "canada-noncommercial-reviewed",
+    "published_display": "2026-12-10",
+    "control": "bilateral"
+  },
+  {
+    "id": "ca-travel",
+    "url": "https://www.canada.ca/en/border-services-agency/news/2026/12/travelling-to-canada-during-the-holidays-the-cbsa-gives-tips-to-plan-your-trip.html",
+    "title": "Travelling to Canada during the holidays? The CBSA gives tips to plan your trip",
+    "entities": [
+      "country:CA"
+    ],
+    "policy": "canada-noncommercial-reviewed",
+    "published_display": "2026-12-10",
+    "control": "routine_advice"
+  },
+  {
+    "id": "ie-leave",
+    "url": "https://enterprise.gov.ie/en/news-and-events/department-news/2026/december/20261208.html",
+    "title": "Minister Burke moves to introduce statutory leave for pregnancy loss",
+    "entities": [
+      "country:EI",
+      "country:GM",
+      "country:PO"
+    ],
+    "policy": "ireland-psi-reviewed",
+    "published_display": "2026-12-08",
+    "control": "policy_and_incidental"
+  },
+  {
+    "id": "us-nebraska",
+    "url": "https://www.usgs.gov/news/state-news-release/usgs-and-nebraska-release-first-ever-statewide-map-surface-geology",
+    "title": "USGS and Nebraska Release First-Ever Statewide Map of Surface Geology",
+    "entities": [
+      "state:US-NE",
+      "state:US-VA"
+    ],
+    "policy": "usgs-public-information-policy-reviewed",
+    "published_display": "2026-08-31",
+    "control": "older_and_dateline"
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "version": "qualification-start-receipt-v1",
+  "official": false,
+  "status": "unapproved_blank",
+  "candidate_code_commit": "375b05bef86b8d9764bb0ae9dfbe2b89ae4879b5",
+  "primary": "primary-original-role-ml-v1",
+  "window_start_utc": null,
+  "window_end_exclusive_utc": null,
+  "evidence_cutoff_utc": null,
+  "seed_commitment_sha256": null,
+  "owner_approval_reference": null,
+  "custodian_id": null,
+  "reviewer_ids": [],
+  "adjudicator_id": null,
+  "private_storage_restore_receipt": null,
+  "security_review_reference": null,
+  "contract_approval_reference": null,
+  "live_request_authorization_reference": null,
+  "note": "Template only. Fill and seal under independent custody before collecting. Code commit must be updated to final validated preparation revision. Nulls are blockers, not defaults."
+}

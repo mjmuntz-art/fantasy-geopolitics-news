@@ -31,7 +31,8 @@ from collections import defaultdict
 from pathlib import Path
 
 from .legacy_bridge import engine, geo_audit, optional_entities, relevance
-from .schema import ROW_SCHEMA
+from .schema import ROW_SCHEMA, row_problem
+from .limits import MAX_ARCHIVE_BYTES, MAX_ARCHIVE_EXPANDED
 
 MAX_MALFORMED_FRACTION = 0.2
 
@@ -78,14 +79,22 @@ def _locations(raw: str) -> tuple[dict, bool]:
 
 
 def derive_rows(archive: Path | bytes) -> tuple[list[dict], dict]:
+    if not isinstance(archive, bytes) and Path(archive).stat().st_size > MAX_ARCHIVE_BYTES:
+        raise ArchiveContentError('archive compressed size exceeds limit')
     data = archive if isinstance(archive, bytes) else Path(archive).read_bytes()
+    if len(data) > MAX_ARCHIVE_BYTES:
+        raise ArchiveContentError('archive compressed size exceeds limit')
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         members = [n for n in z.namelist() if not n.endswith('/')]
         if len(members) != 1:
             raise ValueError('GKG archive must contain exactly one member')
-        if z.testzip() is not None:
-            raise ValueError('ZIP CRC failed')
-        raw = z.read(members[0]).decode('utf-8', errors='replace')
+        if z.getinfo(members[0]).file_size > MAX_ARCHIVE_EXPANDED:
+            raise ArchiveContentError('archive expanded size exceeds limit')
+        with z.open(members[0]) as f:
+            decoded = f.read(MAX_ARCHIVE_EXPANDED + 1)
+        if len(decoded) > MAX_ARCHIVE_EXPANDED:
+            raise ArchiveContentError('archive expanded size exceeds limit')
+        raw = decoded.decode('utf-8', errors='replace')
     stats = {'rows_total': 0, 'rows_nonweb': 0, 'rows_malformed': 0, 'rows_duplicate_url_in_slot': 0, 'rows_written': 0, 'rows_with_eligible_location': 0, 'rows_us_reference': 0}
     by_url: dict[str, dict] = {}
     for line in raw.splitlines():
@@ -93,8 +102,11 @@ def derive_rows(archive: Path | bytes) -> tuple[list[dict], dict]:
             continue
         stats['rows_total'] += 1
         row = line.split('\t')
-        if len(row) >= 11 and row[2] != '1':
-            stats['rows_nonweb'] += 1  # expected: GKG non-web source collections
+        if len(row) >= 11 and row[2] in ('2', '3', '4', '5', '6'):
+            stats['rows_nonweb'] += 1
+            continue
+        if len(row) < 11 or row[2] != '1':
+            stats['rows_malformed'] += 1
             continue
         try:
             url, seen, host, rid, themes, loc_raw, _ = engine.parse_record(row)
@@ -108,6 +120,9 @@ def derive_rows(archive: Path | bytes) -> tuple[list[dict], dict]:
                'url_sha1': hashlib.sha1(url.encode('utf-8')).hexdigest(), 'host': host,
                'title': relevance.tag(row[26], 'PAGE_TITLE') if len(row) > 26 else '',
                'themes': sorted({_short_theme(t) for t in themes}), 'locs': locs, 'us_ref': us}
+        if row_problem(rec):
+            stats['rows_malformed'] += 1
+            continue
         prev = by_url.get(url)
         if prev is not None:
             stats['rows_duplicate_url_in_slot'] += 1
