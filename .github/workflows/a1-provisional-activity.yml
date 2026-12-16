@@ -8,6 +8,7 @@ name: A1 provisional news activity
 on:
   schedule:
     - cron: '41 7 * * *'   # 01:41 CST / 02:41 CDT, after the Chicago day has settled at GDELT
+    - cron: '13 10 * * *'  # backup: GitHub can delay or skip a scheduled run; with nothing missing it plans no days
   workflow_dispatch:
     inputs:
       first:
