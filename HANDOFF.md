@@ -33,3 +33,9 @@ Base aa9d16cebcce1195c4c02ed1965861af0b8a3364. The optional A1 job reuses the ex
 ## Hourly provisional collection proposal (ChatGPT Codex)
 
 Base 5adb103b6eef8c7a2b914081163dd21db2b268ac. Request a verified Chicago-day snapshot at minute 47 each hour instead of every other hour. Owner review required before merge. Keep the existing FG_INTRADAY gate, concurrency group, provider settling delay, and contiguous-coverage checks. The schedule check permits only this specific hourly trigger for the intraday workflow. Data source and schema stay unchanged. Each run replays elapsed public GDELT archives, so expect roughly twice the scheduled attempts and potentially twice the downloads. A delayed run or missing interval can still leave gaps. No guarantee of publication by a particular time. Verify with python -m unittest discover -s tests and python tools/check_repo_policy.py. Inspect collector-intraday/current.json after rollout. No live job was manually triggered.
+
+## Retry provisional publication after transient Git failures
+
+ChatGPT, base aa400b5ac05b4c72786d51768372a0e7c27e1527. The hourly publisher now requires the existing collector-intraday branch. It retries fetch and ordinary fast-forward push up to four attempts, waiting 5, 15 and 30 seconds. A failed fetch stops before collection. Never replace remote history. If the branch is intentionally removed, restore it separately before running this job. The approved schedule, gate and public GDELT aggregate format stay unchanged.
+
+Run python -m unittest discover -s tests and python tools/check_repo_policy.py. The retry tests simulate transient and exhausted failures with local shell functions. Real GitHub outages and scheduler delays can still leave gaps. Check the next scheduled run and verify that current.json advances.
