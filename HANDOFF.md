@@ -25,3 +25,7 @@
 ## Current checkpoint — Stage 3E.3
 
 PR #6 includes Stage 3A–3E.2; 44 source pins verified against Git tree at a9faab6, prior 64 local partial-checkout tests. A branch-only offline regression workflow has been proposed to overcome direct checkout DNS restrictions. See docs/A1_STAGE3E3_PRE_CLOUD.md. Do not interpret a queued workflow as a passing check. Live retrieval, model/data freeze, storage/restore, independent review and owner-approved manual collection remain blocked. A2 PR #8 remains open.
+
+## Two-hour provisional counts (ChatGPT Codex)
+
+Base aa9d16cebcce1195c4c02ed1965861af0b8a3364. The optional A1 job reuses the existing GDELT archive verifier and daily URL deduplication. Only Chicago-day counts go to collector-intraday/current.json (provisional_news_activity schema 1). No changes to collector-data. Inspect the branch history for previous snapshots. Contiguous intervals only, with a 30-minute provider lag allowance. Before enabling FG_INTRADAY=1 as a repository variable, check one synthetic run locally with python -m unittest discover -s tests -p test_intraday.py and review download cost. Each run replays the elapsed day. Live runtime, quota and provider availability are unverified. No publication enabled by this change alone.
