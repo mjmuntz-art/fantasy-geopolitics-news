@@ -2,7 +2,7 @@ name: Provisional Chicago news snapshots
 on:
   workflow_dispatch:
   schedule:
-    - cron: '47 */2 * * *'
+    - cron: '47 * * * *'
 permissions:
   contents: read
 concurrency:

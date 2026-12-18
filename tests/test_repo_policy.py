@@ -44,6 +44,14 @@ class RepositoryPolicy(unittest.TestCase):
         v = self._tree({'.github/workflows/other.yml': ok})
         self.assertTrue(any('scheduled' in x for x in v))
 
+    def test_hourly_intraday_publisher_only(self):
+        path = '.github/workflows/a1-intraday.yml'
+        hourly = "on:\n  schedule:\n    - cron: '47 * * * *'\n"
+        self.assertEqual(self._tree({path: hourly}), [])
+        for bad in (hourly.replace('47', '*/15'), hourly + "    - cron: '48 * * * *'\n"):
+            self.assertTrue(self._tree({path: bad}))
+        self.assertTrue(self._tree({'.github/workflows/other.yml': hourly}))
+
     def test_detects_scheduled_workflow(self):
         v = self._tree({'.github/workflows/c.yml': 'on:\n  schedule:\n    - cron: "0 * * * *"\n'})
         self.assertTrue(any('scheduled' in x for x in v))
