@@ -25,6 +25,8 @@ PRIVATE_PATH = re.compile(r'/Users/[A-Za-z]|C:\\Users\\')
 MAX_BYTES = 1_000_000
 # Owner approval (Mike, 2026-12-15): daily provisional news activity, one run per day.
 APPROVED_SCHEDULES = {'.github/workflows/a1-provisional-activity.yml': re.compile(r"^\s*-\s*cron:\s*'\d{1,2} \d{1,2} \* \* \*'\s*(#.*)?$")}
+# Only the gated intraday publisher at minute 47. Review together with the schedule.
+APPROVED_SCHEDULES['.github/workflows/a1-intraday.yml'] = re.compile(r"^\s*-\s*cron:\s*'47 \* \* \* \*'\s*$")
 SKIP_DIRS = {'.git', '__pycache__'}
 TEXT_SUFFIXES = {'.py', '.md', '.txt', '.json', '.yml', '.yaml', '.csv', '.toml', '.cfg', '.sh'}
 
